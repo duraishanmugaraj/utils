@@ -603,7 +603,7 @@ const fundField = () => ({ k: 'fund', label: 'Taxed as', type: 'seg', options: [
 const slabField = (when, v = 30) => ({ k: 'slab', label: 'Your income-tax slab', unit: '%', min: 0, max: 30, step: 5, v, when });
 const stepFields = label => [
   { k: 'stepOn', label, type: 'toggle', v: false },
-  { k: 'stepUp', label: 'Increase every year', unit: '%', min: 1, max: 25, step: 1, v: 10, sub: true, when: s => s.stepOn },
+  { k: 'stepUp', label: 'Increase every year', unit: '%', min: 1, max: 25, step: 1, v: 5, sub: true, when: s => s.stepOn },
 ];
 const CALCS = {
   sip: { tab: 'SIP', lede: 'Invest a fixed amount every month, optionally with one lump sum, and see what it grows to and what you keep after tax.', run: sip, fields: [
