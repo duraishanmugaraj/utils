@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>utils by Durai Shanmugaraj</title>
+<meta name="description" content="Small browser tools by Durai Shanmugaraj: a car EMI calculator and a colour palette picker.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='16' height='32' fill='%230b6756'/%3E%3Crect x='16' width='16' height='32' fill='%23c9a961'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --frame: #e8eaed; --ink: #1d2126; --ink-soft: #565e68; --line: #c6cbd2;
+    --sans: "Schibsted Grotesk", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Bodoni Moda", "Bodoni 72", Didot, Georgia, serif;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--frame); color: var(--ink); font: 400 100%/1.55 var(--sans); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .wrap { width: min(100% - 2.5rem, 74rem); margin-inline: auto; }
+
+  header.site { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 2rem 0 0; }
+  .mark { font-weight: 800; font-size: 1.25rem; letter-spacing: -.03em; text-decoration: none; }
+  .site a:not(.mark) { color: var(--ink-soft); text-underline-offset: .2em; }
+  .site a:not(.mark):hover { color: var(--ink); }
+  .intro { max-width: 34rem; margin: clamp(3rem, 8vw, 6rem) 0 clamp(2rem, 5vw, 3.5rem); font-size: clamp(1.25rem, 2.4vw, 1.6rem); line-height: 1.35; letter-spacing: -.015em; }
+  .intro span { color: var(--ink-soft); }
+
+  .tool { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: end;
+    padding: clamp(1.75rem, 4.5vw, 3.5rem); margin-bottom: 1.25rem; background: var(--bg); color: var(--text); border-radius: 1.25rem; border: 1px solid var(--border); }
+  .tool h2 { margin: 0 0 1rem; font-weight: 800; font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: .95; letter-spacing: -.045em; text-wrap: balance; }
+  .tool p { margin: 0; max-width: 30rem; color: var(--muted); }
+  .open { display: inline-block; margin-top: 2rem; padding: .8rem 1.25rem; border-radius: .6rem; font-weight: 700; text-decoration: none; background: var(--accent); color: var(--on-accent); }
+  .open:hover { filter: brightness(1.08); }
+
+  /* Each panel borrows the colours of the tool it opens. */
+  .emi { --bg: #f4f7f4; --text: #193530; --muted: #3f5c55; --border: #d3dfd9; --accent: #0b6756; --on-accent: #fff; --panel: #fff; }
+  .demo { background: var(--panel); border: 1px solid var(--border); border-radius: .9rem; padding: clamp(1.25rem, 3vw, 2rem); }
+  .figure { display: block; font-weight: 800; font-size: clamp(2.6rem, 7vw, 4.8rem); line-height: 1; letter-spacing: -.04em; color: var(--accent); }
+  .figure small { font-size: .32em; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+  .demo .given { margin: .75rem 0 1.5rem; font-size: .95rem; }
+  .term-row { display: flex; justify-content: space-between; align-items: baseline; font-weight: 500; }
+  .term-row output { font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; margin: .75rem 0 .25rem; accent-color: var(--accent); }
+  .ticks { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); padding: 0 .2rem; }
+
+  .pal { --bg: #0c0b09; --text: #f2ead8; --muted: #a59c87; --border: #2a261d; --accent: #c9a961; --on-accent: #0c0b09; --raised: #1c1914;
+    transition: background-color .6s var(--ease), color .6s var(--ease), border-color .6s var(--ease); }
+  .pal h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -.02em; line-height: 1; margin-bottom: 1.4rem; font-size: clamp(2.8rem, 7vw, 5.4rem); }
+  .pal .open { transition: background-color .6s var(--ease), color .6s var(--ease); }
+  .bands { display: flex; height: clamp(7rem, 14vw, 10rem); border-radius: .9rem; overflow: hidden; border: 1px solid var(--border); transition: border-color .6s var(--ease); }
+  .bands i { flex: var(--w); background: var(--c); transition: background-color .6s var(--ease); }
+  fieldset { border: 0; margin: 1.25rem 0 0; padding: 0; min-width: 0; }
+  legend { padding: 0; margin-bottom: .6rem; font-size: .9rem; color: var(--muted); }
+  .choices { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .choices label { position: relative; display: inline-flex; align-items: center; gap: .5rem; padding: .45rem .8rem .45rem .5rem; border-radius: 99px; border: 1px solid var(--border);
+    font-size: .9rem; cursor: pointer; transition: border-color .6s var(--ease), background-color .2s; }
+  .choices input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .choices label:hover { background: var(--raised); }
+  .choices label:has(:checked) { border-color: var(--text); background: var(--raised); }
+  .choices label:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
+  .dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1px solid rgb(128 128 128 / .45); background: linear-gradient(90deg, var(--a) 50%, var(--b) 50%); }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; padding: 2.5rem 0 3rem; color: var(--ink-soft); font-size: .9rem; }
+  footer a { text-underline-offset: .2em; }
+
+  @media (max-width: 52rem) {
+    .tool { grid-template-columns: minmax(0, 1fr); align-items: start; }
+    .open { margin-top: 1.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="site">
+    <a class="mark" href="./">utils</a>
+    <a href="https://github.com/duraishanmugaraj/utils">Source on GitHub</a>
+  </header>
+
+  <main>
+    <p class="intro">Small tools I built for jobs I kept doing by hand. <span>Each one is a single page that runs in your browser, with nothing to install or sign in to.</span></p>
+
+    <section class="tool emi" aria-labelledby="emi-title">
+      <div>
+        <h2 id="emi-title">Car EMI calculator</h2>
+        <p>Turn a dealer's on-road quote into monthly payments for one to five years, after discounts and your down payment.</p>
+        <a class="open" href="car-emi-calculator/">Open calculator</a>
+      </div>
+      <div class="demo">
+        <output class="figure" id="emi" for="term" aria-live="polite">₹20,412 <small>a month</small></output>
+        <p class="given">On the calculator's sample loan of ₹9,94,921 at 8.5% a year.</p>
+        <div class="term-row"><label for="term">Loan term</label><output id="term-out" for="term">5 years</output></div>
+        <input id="term" type="range" min="1" max="5" step="1" value="5" aria-valuetext="5 years">
+        <div class="ticks" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+      </div>
+    </section>
+
+    <section class="tool pal" id="pal" aria-labelledby="pal-title">
+      <div>
+        <h2 id="pal-title">Palette picker</h2>
+        <p>Try 27 dark and light colour palettes on a realistic screen, shortlist the ones you like and copy a ready-made prompt for your coding agent.</p>
+        <a class="open" id="pal-open" href="palette-picker/">Open palette picker</a>
+      </div>
+      <div>
+        <div class="bands" aria-hidden="true">
+          <i style="--w:34" data-role="bg"></i><i style="--w:16" data-role="surface"></i><i style="--w:10" data-role="raised"></i>
+          <i style="--w:6" data-role="border"></i><i style="--w:12" data-role="muted"></i><i style="--w:12" data-role="text"></i><i style="--w:10" data-role="accent"></i>
+        </div>
+        <fieldset>
+          <legend>Preview a palette here</legend>
+          <div class="choices" id="choices"></div>
+        </fieldset>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Made by Durai Shanmugaraj. Hosted on GitHub Pages.</span>
+    <a href="https://github.com/duraishanmugaraj">github.com/duraishanmugaraj</a>
+  </footer>
+</div>
+
+<script>
+  'use strict';
+  const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+  const PRINCIPAL = 994921, MONTHLY_RATE = 0.085 / 12;
+  const term = document.getElementById('term');
+  function updateEmi() {
+    const years = Number(term.value), n = years * 12, growth = (1 + MONTHLY_RATE) ** n;
+    const label = years === 1 ? '1 year' : `${years} years`;
+    document.getElementById('emi').innerHTML = `${rupees.format(PRINCIPAL * MONTHLY_RATE * growth / (growth - 1))} <small>a month</small>`;
+    document.getElementById('term-out').textContent = label;
+    term.setAttribute('aria-valuetext', label);
+  }
+  term.addEventListener('input', updateEmi);
+  updateEmi();
+
+  // A few of the picker's palettes, copied from palette-picker/index.html.
+  const PALETTES = [
+    { id: 'noir-champagne', name: 'Noir champagne', roles: { bg: '#0c0b09', surface: '#14120e', raised: '#1c1914', border: '#2a261d', text: '#f2ead8', muted: '#a59c87', accent: '#c9a961', onAccent: '#0c0b09' } },
+    { id: 'emerald-vault', name: 'Emerald vault', roles: { bg: '#06110d', surface: '#0b1914', raised: '#11231c', border: '#1e362b', text: '#e8efe9', muted: '#8fa89a', accent: '#c8a96a', onAccent: '#06110d' } },
+    { id: 'linear', name: 'Linear', roles: { bg: '#08090a', surface: '#0f1011', raised: '#1c1c1f', border: '#23252a', text: '#f7f8f8', muted: '#8a8f98', accent: '#5e6ad2', onAccent: '#ffffff' } },
+    { id: 'spotify', name: 'Spotify', roles: { bg: '#121212', surface: '#1f1f1f', raised: '#2a2a2a', border: '#292929', text: '#ffffff', muted: '#b3b3b3', accent: '#1ed760', onAccent: '#000000' } },
+    { id: 'notion-dark', name: 'Notion', roles: { bg: '#191919', surface: '#202020', raised: '#262626', border: '#2f2f2f', text: '#d3d3d3', muted: '#9b9b9b', accent: '#2383e2', onAccent: '#ffffff' } },
+    { id: 'x', name: 'X', roles: { bg: '#000000', surface: '#141414', raised: '#262626', border: '#333333', text: '#ffffff', muted: '#999999', accent: '#ffffff', onAccent: '#000000' } },
+  ];
+  const panel = document.getElementById('pal'), open = document.getElementById('pal-open'), choices = document.getElementById('choices');
+  function apply(p) {
+    const r = p.roles;
+    for (const [k, v] of Object.entries({ bg: r.bg, text: r.text, muted: r.muted, border: r.border, raised: r.raised, accent: r.accent, 'on-accent': r.onAccent })) panel.style.setProperty(`--${k}`, v);
+    panel.querySelectorAll('.bands i').forEach(i => i.style.setProperty('--c', r[i.dataset.role]));
+    open.href = `palette-picker/#${p.id}`;
+    open.textContent = `Open ${p.name} in the picker`;
+  }
+  PALETTES.forEach((p, i) => {
+    const label = document.createElement('label');
+    label.innerHTML = `<input type="radio" name="palette" value="${p.id}"${i ? '' : ' checked'}><span class="dot" style="--a:${p.roles.bg};--b:${p.roles.accent}"></span>${p.name}`;
+    label.querySelector('input').addEventListener('change', () => apply(p));
+    choices.append(label);
+  });
+  apply(PALETTES[0]);
+</script>
+</body>
+</html>

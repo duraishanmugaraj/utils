@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palettes</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c0b09; --surface: #14120e; --raised: #1c1914; --border: #2a261d;
+    --text: #f2ead8; --muted: #a59c87; --accent: #c9a961; --on-accent: #0c0b09;
+    --serif: "Bodoni Moda", "Bodoni 72", Didot, "Didot LT STD", Georgia, serif;
+    --sans: "Hanken Grotesk", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --repaint: background-color .5s var(--ease), color .5s var(--ease), border-color .5s var(--ease);
+  }
+  * { box-sizing: border-box; }
+  html { color-scheme: dark; }
+  html[data-mode="light"] { color-scheme: light; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: var(--bg); color: var(--text);
+    font: 400 15px/1.55 var(--sans);
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    transition: var(--repaint);
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .layout { display: grid; grid-template-columns: 292px minmax(0, 1fr); min-height: 100vh; }
+
+  /* Library rail */
+  .rail {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    border-right: 1px solid var(--border);
+    padding: 36px 20px 28px 28px;
+    display: flex; flex-direction: column; gap: 28px;
+    transition: var(--repaint);
+  }
+  .brand { font: 400 26px/1.1 var(--serif); letter-spacing: -.01em; margin: 0; }
+  .brand + p { margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+  .modes { display: inline-flex; margin-top: 18px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; }
+  .modes button {
+    border: 0; background: transparent; border-radius: 999px; padding: 6px 16px; font-size: 13px; font-weight: 500;
+    color: var(--muted); cursor: pointer; transition: background-color .3s var(--ease), color .3s var(--ease);
+  }
+  .modes button:hover { color: var(--text); }
+  .modes button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+  .groups { display: flex; flex-direction: column; gap: 26px; }
+  .group h2 { margin: 0 0 8px; font: 500 12px/1.4 var(--sans); color: var(--muted); letter-spacing: .01em; }
+  .sets { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .set {
+    position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center;
+    padding: 9px 10px 10px 12px; margin-left: -12px; border-radius: 4px; cursor: pointer;
+    color: var(--muted); transition: background-color .2s, color .2s;
+  }
+  .set:hover { background: color-mix(in srgb, var(--text) 5%, transparent); color: var(--text); }
+  .set input { position: absolute; opacity: 0; pointer-events: none; }
+  .set:has(input:checked) { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
+  .set:has(input:checked)::before {
+    content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 2px; border-radius: 2px; background: var(--accent);
+  }
+  .set:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .set-name { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .set-star { font-size: 12px; color: var(--accent); }
+  .mini { grid-column: 1 / -1; display: flex; height: 5px; border-radius: 1px; overflow: hidden; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent); }
+  .empty { color: var(--muted); font-size: 13px; margin: 0; }
+
+  .rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 16px; font-size: 13px; color: var(--muted); }
+  .toggle { display: flex; gap: 10px; align-items: center; cursor: pointer; color: var(--text); }
+  .toggle input { accent-color: var(--accent); width: 15px; height: 15px; margin: 0; }
+  .keys { margin: 0; }
+  kbd { font: 500 11px/1 var(--sans); padding: 3px 6px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; color: var(--text); }
+  details.add summary { cursor: pointer; color: var(--text); list-style: none; }
+  details.add summary::-webkit-details-marker { display: none; }
+  details.add summary::after { content: " +"; color: var(--muted); }
+  details.add[open] summary::after { content: " −"; }
+  .add form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  .add label { display: flex; flex-direction: column; gap: 4px; }
+  .add input, .add textarea {
+    background: var(--raised); border: 1px solid var(--border); border-radius: 4px; padding: 8px 10px; font-size: 13px;
+  }
+  .add textarea { min-height: 96px; resize: vertical; }
+  .add .err { color: var(--text); margin: 0; min-height: 1em; }
+
+  /* Stage */
+  main { padding: 44px clamp(20px, 4.5vw, 72px) 96px; display: flex; flex-direction: column; gap: 56px; min-width: 0; }
+  .head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 32px; }
+  .head h1 {
+    margin: 0; font: 400 clamp(52px, 7.2vw, 112px)/.95 var(--serif);
+    letter-spacing: -.025em; font-variation-settings: "opsz" 96;
+  }
+  .head p { margin: 16px 0 0; max-width: 60ch; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .btn {
+    border: 1px solid var(--border); background: transparent; border-radius: 999px;
+    padding: 11px 20px; font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap;
+    transition: background-color .2s, border-color .2s, color .2s, transform .2s var(--ease);
+  }
+  .btn:hover { border-color: var(--muted); }
+  .btn:active { transform: translateY(1px); }
+  .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .btn.primary:hover { background: color-mix(in srgb, var(--accent) 88%, var(--text)); }
+
+  /* The proportional role strip */
+  .strip {
+    display: flex; height: clamp(200px, 34vh, 320px);
+    border: 1px solid var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .band {
+    position: relative; min-width: 0; border: 0; padding: 0 0 16px 16px; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 2px; text-align: left;
+    transition: flex-grow .5s var(--ease), background-color .5s var(--ease), color .5s var(--ease);
+  }
+  .band + .band { box-shadow: inset 1px 0 0 color-mix(in srgb, currentColor 12%, transparent); }
+  .band:hover { flex-grow: calc(var(--w) * 1.35) !important; }
+  .band b { font-weight: 500; font-size: 13px; white-space: nowrap; }
+  .band span { font-size: 12px; opacity: .72; white-space: nowrap; }
+  .band:focus-visible { outline-offset: -4px; }
+  .strip-note { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+
+  /* In-use preview */
+  .window {
+    display: grid; grid-template-columns: 210px minmax(0, 1fr);
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg);
+    box-shadow: 0 40px 80px -40px rgb(0 0 0 / .7);
+  }
+  [data-mode="light"] .window { box-shadow: 0 40px 80px -48px rgb(0 0 0 / .22); }
+  [data-mode="light"] .pop .w-btn.primary { box-shadow: 3px 3px 0 var(--text); }
+  .w-side { background: var(--surface); border-right: 1px solid var(--border); padding: 22px 14px; display: flex; flex-direction: column; gap: 3px; }
+  .w-org { font: 400 19px/1.2 var(--serif); padding: 0 10px 18px; }
+  .w-nav { padding: 7px 10px; border-radius: 6px; color: var(--muted); font-size: 14px; }
+  .w-nav.on { background: var(--raised); color: var(--text); }
+  .w-main { padding: 26px 28px 30px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .w-top { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-start; }
+  .w-top h3 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+  .w-top p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+  .w-btns { display: flex; gap: 8px; }
+  .w-btn { border-radius: 6px; padding: 8px 14px; font-size: 13.5px; font-weight: 500; border: 1px solid var(--border); background: var(--surface); }
+  .w-btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .pop .w-btn.primary { border-radius: 0; box-shadow: 3px 3px 0 color-mix(in srgb, var(--accent) 45%, var(--bg)); }
+  .w-search { display: flex; align-items: center; gap: 10px; background: var(--raised); border: 1px solid var(--border); border-radius: 6px; padding: 9px 12px; color: var(--muted); font-size: 14px; }
+  .w-search::before { content: ""; width: 10px; height: 10px; border: 1.5px solid currentColor; border-radius: 50%; }
+  .w-table { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+  .w-row { display: grid; grid-template-columns: minmax(0, 1.6fr) 1fr 1fr auto; gap: 12px 40px; align-items: center; padding: 12px 16px; font-size: 14px; }
+  .w-row + .w-row { border-top: 1px solid var(--border); }
+  .w-row.th { color: var(--muted); font-size: 12.5px; padding-block: 10px; background: var(--bg); }
+  .w-row .sub { color: var(--muted); }
+  .w-row .num { text-align: right; }
+  .pill { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; white-space: nowrap; justify-self: end; }
+
+  section > h2 { margin: 0 0 18px; font: 400 28px/1.15 var(--serif); letter-spacing: -.01em; }
+  section > h2 + p { margin: -10px 0 18px; color: var(--muted); font-size: 14px; }
+
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 22px 16px; }
+  .swatch { border: 0; padding: 0; background: none; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
+  .swatch i { display: block; aspect-ratio: 4 / 3; border-radius: 3px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent); transition: transform .3s var(--ease); }
+  .swatch:hover i { transform: translateY(-3px); }
+  .swatch b { font-weight: 500; font-size: 14px; display: block; }
+  .swatch span { color: var(--muted); font-size: 13px; }
+  .swatch.wide { grid-column: 1 / -1; }
+  .swatch.wide i { aspect-ratio: auto; height: 88px; }
+
+  .ramps { display: flex; flex-direction: column; gap: 14px; }
+  .ramp-name { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .ramp { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); height: 64px; border-radius: 2px; overflow: hidden; box-shadow: 0 0 0 1px var(--border); }
+  .ramp button { border: 0; padding: 0 0 8px 8px; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-end; text-align: left; font-size: 11px; line-height: 1.3; min-width: 0; overflow: hidden; }
+  .ramp button span { opacity: 0; transition: opacity .2s; white-space: nowrap; }
+  .ramp:hover button span, .ramp button:focus-visible span { opacity: .85; }
+
+  details.prompt { border-top: 1px solid var(--border); padding-top: 20px; }
+  details.prompt summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  details.prompt summary:hover { color: var(--text); }
+  details.prompt pre {
+    margin: 16px 0 0; padding: 20px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    font: 12.5px/1.65 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 460px; overflow: auto;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 500;
+    transition: opacity .25s, transform .25s var(--ease);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .rail { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 24px 20px; gap: 18px; }
+    .groups { display: flex; flex-direction: row; gap: 20px; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; }
+    .group { flex: none; }
+    .group .sets { flex-direction: row; gap: 6px; }
+    .set { margin-left: 0; width: 170px; scroll-snap-align: start; border: 1px solid var(--border); }
+    .set:has(input:checked)::before { left: 10px; right: 10px; top: auto; bottom: 0; width: auto; height: 2px; }
+    .rail-foot { margin-top: 0; }
+    .keys { display: none; }
+    main { padding-top: 32px; gap: 44px; }
+  }
+  @media (max-width: 640px) {
+    .window { grid-template-columns: minmax(0, 1fr); }
+    .w-side { display: none; }
+    .w-main { padding: 20px 16px; }
+    .w-row { grid-template-columns: minmax(0, 1fr) auto; }
+    .w-row > :nth-child(2), .w-row > :nth-child(3) { display: none; }
+    .band { padding: 0 0 12px 10px; }
+    .band span { display: none; }
+    .band b { writing-mode: vertical-rl; transform: rotate(180deg); }
+    .actions { width: 100%; }
+    .actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="rail" aria-label="Palette library">
+    <div>
+      <p class="brand">Palettes</p>
+      <p id="count"></p>
+      <div class="modes" role="group" aria-label="Mode">
+        <button type="button" data-mode="dark">Dark</button>
+        <button type="button" data-mode="light">Light</button>
+      </div>
+    </div>
+    <div class="groups" id="groups" role="radiogroup" aria-label="Palettes"></div>
+    <div class="rail-foot">
+      <label class="toggle"><input type="checkbox" id="only-shortlist"> Show shortlisted only</label>
+      <p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> to browse, <kbd>L</kbd> to switch dark and light, <kbd>S</kbd> to shortlist, <kbd>P</kbd> to copy the prompt</p>
+      <details class="add">
+        <summary>Add a palette</summary>
+        <form id="add-form">
+          <label>Name <input id="add-name" placeholder="Optional" autocomplete="off"></label>
+          <label>Palette object <textarea id="add-text" placeholder="{ 'ink_black': { DEFAULT: '#0a0f16', 100: '#020304', … } }" required></textarea></label>
+          <p class="err" id="add-err" aria-live="polite"></p>
+          <button class="btn primary" type="submit">Add palette</button>
+        </form>
+      </details>
+    </div>
+  </aside>
+
+  <main id="stage" aria-live="polite"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// Ramp palettes from your list. Strings keep duplicate names (like several 'ink_black' entries) that a JS object would drop.
+const YOUR_LIST = [
+  ['Prussian blue', `{ 'prussian_blue': { DEFAULT: '#020a23', 100: '#000207', 200: '#01040d', 300: '#010614', 400: '#02081b', 500: '#020a23', 600: '#07247b', 700: '#0c3fd5', 800: '#4c76f5', 900: '#a5bafa' }, 'ink_black': { DEFAULT: '#02091f', 100: '#000206', 200: '#01030c', 300: '#010511', 400: '#010617', 500: '#02091f', 600: '#082277', 700: '#0d3bd1', 800: '#4b72f3', 900: '#a5b9f9' }, 'ink_black': { DEFAULT: '#02081b', 100: '#000206', 200: '#01030b', 300: '#010511', 400: '#020717', 500: '#02081b', 600: '#092276', 700: '#103ccf', 800: '#4d73f2', 900: '#a6b9f8' }, 'ink_black': { DEFAULT: '#020717', 100: '#000105', 200: '#010309', 300: '#01040e', 400: '#020613', 500: '#020717', 600: '#0a2271', 700: '#123dca', 800: '#4d73ef', 900: '#a6b9f7' }, 'ink_black': { DEFAULT: '#010512', 100: '#000104', 200: '#000208', 300: '#01030c', 400: '#01040f', 500: '#010512', 600: '#071f70', 700: '#0c39cc', 800: '#466ff4', 900: '#a2b7fa' }, 'ink_black': { DEFAULT: '#01040e', 100: '#000103', 200: '#000206', 300: '#010209', 400: '#01030b', 500: '#01040e', 600: '#071f6b', 700: '#0e39c7', 800: '#466ef2', 900: '#a2b7f9' }, 'black': { DEFAULT: '#010309', 100: '#000102', 200: '#000104', 300: '#010206', 400: '#010207', 500: '#010309', 600: '#0b2163', 700: '#153fbd', 800: '#4b73eb', 900: '#a5b9f5' }, 'black': { DEFAULT: '#000000', 100: '#000000', 200: '#000000', 300: '#000000', 400: '#000000', 500: '#000000', 600: '#333333', 700: '#666666', 800: '#999999', 900: '#cccccc' } }`],
+  ['Ink black', `{ 'ink_black': { DEFAULT: '#0a0f16', 100: '#020304', 200: '#040608', 300: '#06090d', 400: '#080b11', 500: '#0a0f16', 600: '#273b57', 700: '#456899', 800: '#7b99c4', 900: '#bdcce1' }, 'ink_black': { DEFAULT: '#151a22', 100: '#040507', 200: '#090b0e', 300: '#0d1015', 400: '#11151c', 500: '#151a22', 600: '#38455b', 700: '#5a7093', 800: '#8e9fba', 900: '#c7cfdd' } }`],
+];
+
+// Product palettes come from live site CSS or official token repos; each note says where a value is a community capture or approximation.
+const CURATED = [
+  { id: 'noir-champagne', group: 'Curated', name: 'Noir & champagne',
+    note: 'Warm black and cream with a soft gold. Made for private banking, jewellery and members clubs.',
+    roles: { bg: '#0c0b09', surface: '#14120e', raised: '#1c1914', border: '#2a261d', text: '#f2ead8', muted: '#a59c87', accent: '#c9a961', onAccent: '#0c0b09' },
+    status: { ok: '#8fae7a', warn: '#d9ae5b', bad: '#d07462' },
+    extras: [['Antique gold', '#8a7340'], ['Pale gold', '#e6d3a3'], ['Smoke', '#4a4436']] },
+  { id: 'emerald-vault', group: 'Curated', name: 'Emerald vault',
+    note: 'Deep bottle green with brass. Reads like old money: wealth apps, whisky, watchmakers.',
+    roles: { bg: '#06110d', surface: '#0b1914', raised: '#11231c', border: '#1e362b', text: '#e8efe9', muted: '#8fa89a', accent: '#c8a96a', onAccent: '#06110d' },
+    status: { ok: '#5fb38c', warn: '#d1a95a', bad: '#d6705f' },
+    extras: [['Emerald', '#1f6b4f'], ['Jade', '#3f9c78'], ['Brass', '#9c7f45']] },
+  { id: 'bordeaux', group: 'Curated', name: 'Bordeaux',
+    note: 'Near-black claret with brass highlights. Suits wine, fashion houses and evening hospitality.',
+    roles: { bg: '#120709', surface: '#1a0c0f', raised: '#241216', border: '#3a1c22', text: '#f3e4e2', muted: '#b39494', accent: '#c79a5b', onAccent: '#120709' },
+    status: { ok: '#8fae7a', warn: '#d6a35a', bad: '#e0606e' },
+    extras: [['Claret', '#7a1f2e'], ['Wine', '#a8324a'], ['Rose', '#d98a92']] },
+  { id: 'sapphire-night', group: 'Curated', name: 'Sapphire night',
+    note: 'Cold navy with a pale sapphire accent. Calm enough for finance dashboards and long sessions.',
+    roles: { bg: '#070b16', surface: '#0c1222', raised: '#121a2e', border: '#1f2a44', text: '#e6ebf5', muted: '#8d9ab5', accent: '#8aa4ff', onAccent: '#070b16' },
+    status: { ok: '#6cc59a', warn: '#e0b866', bad: '#ef7a85' },
+    extras: [['Sapphire', '#2f4fb8'], ['Ice', '#c9d6ff'], ['Silver', '#b9c0cf']] },
+  { id: 'titanium', group: 'Curated', name: 'Titanium',
+    note: 'Neutral graphite with a warm metal accent instead of a colour. The quietest option here.',
+    roles: { bg: '#0e0f10', surface: '#151617', raised: '#1c1d1f', border: '#2c2e31', text: '#e9e7e2', muted: '#9a9893', accent: '#d6d0c4', onAccent: '#0e0f10' },
+    status: { ok: '#8fb59a', warn: '#d2b278', bad: '#d07a6e' },
+    extras: [['Brushed', '#8c877d'], ['Graphite', '#3a3b3e'], ['Bone', '#f4f1ea']] },
+  { id: 'cognac', group: 'Curated', name: 'Cognac leather',
+    note: 'Dark tobacco brown with a cognac accent. Works for craft, coffee, leather goods and cars.',
+    roles: { bg: '#100b08', surface: '#18110c', raised: '#211811', border: '#352619', text: '#f1e6da', muted: '#a8937e', accent: '#d08a4c', onAccent: '#100b08' },
+    status: { ok: '#93ad78', warn: '#dcb05e', bad: '#d6705f' },
+    extras: [['Tan', '#a5683a'], ['Cream', '#e9d7bf'], ['Espresso', '#2b1d14']] },
+
+  { id: 'github-dark', group: 'Products & brands', name: 'GitHub dark',
+    note: 'Primer dark tokens, the default dark theme on GitHub. Green is reserved for the primary button; blue is for links.',
+    roles: { bg: '#0d1117', surface: '#151b23', raised: '#212830', border: '#3d444d', text: '#f0f6fc', muted: '#9198a1', accent: '#238636', onAccent: '#ffffff' },
+    status: { ok: '#3fb950', warn: '#d29922', bad: '#f85149' },
+    extras: [['Inset', '#010409'], ['Link', '#4493f8'], ['Done', '#ab7df8'], ['Severe', '#db6d28'], ['Sponsors', '#db61a2']] },
+  { id: 'github-dimmed', group: 'Products & brands', name: 'GitHub dark dimmed',
+    note: 'The softer GitHub theme: slate grey instead of near-black, with lower-contrast text that is easier on the eyes at night.',
+    roles: { bg: '#212830', surface: '#262c36', raised: '#2a313c', border: '#3d444d', text: '#d1d7e0', muted: '#9198a1', accent: '#347d39', onAccent: '#ffffff' },
+    status: { ok: '#57ab5a', warn: '#c69026', bad: '#e5534b' },
+    extras: [['Link', '#478be6'], ['Done', '#986ee2'], ['Severe', '#cc6b2c'], ['Sponsors', '#c96198']] },
+  { id: 'notion-dark', group: 'Products & brands', name: 'Notion dark',
+    note: 'Notion\'s own dark values (#191919 page, #202020 sidebar, 81% white text). Colour is kept for tags and callouts; the page stays neutral. Source: Notion CSS as mirrored by notion-enhancer.',
+    roles: { bg: '#191919', surface: '#202020', raised: '#262626', border: '#2f2f2f', text: '#d3d3d3', muted: '#9b9b9b', accent: '#2383e2', onAccent: '#ffffff' },
+    status: { ok: ['#529e72', '#243d30'], warn: ['#c77d48', '#5c3b23'], bad: ['#df5452', '#522e2a'] },
+    extras: [['Brown', '#ba856f'], ['Orange', '#c77d48'], ['Yellow', '#ca9849'], ['Green', '#529e72'], ['Blue', '#5e87c9'], ['Purple', '#9d68d3'], ['Pink', '#d15796'], ['Red', '#df5452'],
+      ['Purple tag', '#3c2d49'], ['Blue tag', '#143a4e'], ['Brown tag', '#4a3228'], ['Gray tag', '#2f2f2f'], ['Accent hover', '#0075d3']] },
+  { id: 'cred-neopop', group: 'Products & brands', name: 'CRED NeoPOP',
+    note: 'Official NeoPOP tokens (CRED-CLUB/neopop-web): #0d0d0d page, #121212 cards, white type at 90% and 70%, and a white primary button. The loud accents are for small doses only.',
+    roles: { bg: '#0d0d0d', surface: '#121212', raised: '#161616', border: '#3d3d3d', text: '#e7e7e7', muted: '#b6b6b6', accent: '#ffffff', onAccent: '#0d0d0d' },
+    status: { ok: '#06c270', warn: '#f08d32', bad: '#ee4d37' },
+    pop: true,
+    extras: [['Pop black 100', '#8a8a8a'], ['Poli purple', '#6a35ff'], ['Mannna', '#ffcb45'], ['Park green', '#3bffad'], ['Orange sunshine', '#ff8744'], ['Pink pong', '#ff426f'], ['Yoyo', '#aa3fff'], ['Neo paccha', '#e5fe40'], ['Info blue', '#144cc7']] },
+  { id: 'linear', group: 'Products & brands', name: 'Linear',
+    note: 'From Linear\'s live dark theme CSS: #08090a page, #0f1011 panels, cool grey text steps and the #5e6ad2 brand indigo. Hierarchy comes from grey, not colour.',
+    roles: { bg: '#08090a', surface: '#0f1011', raised: '#1c1c1f', border: '#23252a', text: '#f7f8f8', muted: '#8a8f98', accent: '#5e6ad2', onAccent: '#ffffff' },
+    status: { ok: '#27a644', warn: '#f0bf00', bad: '#eb5757' },
+    extras: [['Secondary text', '#d0d6e0'], ['Quaternary text', '#62666d'], ['Accent', '#7170ff'], ['Link hover', '#828fff'], ['Border 2', '#34343a'], ['Orange', '#fc7840'], ['Teal', '#00b8cc'], ['Blue', '#4ea7fc']] },
+  { id: 'vercel', group: 'Products & brands', name: 'Vercel',
+    note: 'Geist dark tokens from vercel.com/geist/colors: Background 2 (#000) page, Background 1 (#0a0a0a) cards, a tight grey scale and a Gray 1000 primary button. Blue only marks links and focus.',
+    roles: { bg: '#000000', surface: '#0a0a0a', raised: '#1a1a1a', border: '#2e2e2e', text: '#ededed', muted: '#a1a1a1', accent: '#ededed', onAccent: '#0a0a0a' },
+    status: { ok: '#62c073', warn: '#f2a20d', bad: '#ff6166' },
+    extras: [['Blue 900', '#52a8ff'], ['Blue 800', '#0062d1'], ['Gray 200', '#1f1f1f'], ['Gray 500', '#454545'], ['Green 700', '#45a557'], ['Amber 700', '#ffb224'], ['Red 700', '#e5484d'], ['Purple 700', '#8e4ec6'], ['Pink 700', '#ea3e83']] },
+  { id: 'apple-dark', group: 'Products & brands', name: 'Apple dark',
+    note: 'Apple HIG dark mode: grouped backgrounds step up from true black (#000, #1c1c1e, #2c2c2e), and the June 2025 system colours. Classic blue (#0a84ff) is in the extras.',
+    roles: { bg: '#000000', surface: '#1c1c1e', raised: '#2c2c2e', border: '#38383a', text: '#ffffff', muted: '#8d8d93', accent: '#0091ff', onAccent: '#ffffff' },
+    status: { ok: '#30d158', warn: '#ff9230', bad: '#ff4245' },
+    extras: [['Indigo', '#6d7cff'], ['Purple', '#db34f2'], ['Pink', '#ff375f'], ['Teal', '#00d2e0'], ['Mint', '#00dac3'], ['Cyan', '#3cd3fe'], ['Yellow', '#ffd600'], ['Gray', '#8e8e93'], ['Classic blue', '#0a84ff']] },
+  { id: 'spotify', group: 'Products & brands', name: 'Spotify',
+    note: 'Spotify Encore dark theme, from the live web player CSS: #121212 base, #1f1f1f highlight and one green for play. The green is for the primary action and almost nothing else.',
+    roles: { bg: '#121212', surface: '#1f1f1f', raised: '#2a2a2a', border: '#292929', text: '#ffffff', muted: '#b3b3b3', accent: '#1ed760', onAccent: '#000000' },
+    status: { ok: '#1ed760', warn: '#ffa42b', bad: '#f3727f' },
+    extras: [['Pressed', '#000000'], ['Button hover', '#3be477'], ['Button press', '#1abc54'], ['Legacy green', '#1db954'], ['Announcement', '#539df5'], ['Negative button', '#e91429'], ['Brand black', '#191414']] },
+
+  { id: 'walmart-spark', group: 'Products & brands', name: 'Walmart Spark',
+    note: 'Walmart publishes no dark theme, so this one is built from Living Design brand colours: Bentonville navy layers, white type and Spark yellow for the one primary action. Treat it as an approximation.',
+    roles: { bg: '#050b1c', surface: '#0a1430', raised: '#101d3f', border: '#1e2d56', text: '#f2f5fc', muted: '#9ba7c6', accent: '#ffc220', onAccent: '#001e60' },
+    status: { ok: '#5cbf3a', warn: '#ffa940', bad: '#ff5c4d' },
+    extras: [['True blue', '#0053e2'], ['Bentonville blue', '#001e60'], ['Spark yellow', '#ffc220'], ['Sky blue', '#a9ddf7']] },
+  { id: 'instagram', group: 'Products & brands', name: 'Instagram',
+    note: 'Instagram web dark mode, from its live CSS: #0c1014 page (not pure black), #212328 cards and the current #4a5df9 button blue. The gradient uses Instagram\'s own gradient tokens.',
+    roles: { bg: '#0c1014', surface: '#212328', raised: '#25292e', border: '#2b3036', text: '#f8f9f9', muted: '#a2aab4', accent: '#4a5df9', onAccent: '#ffffff' },
+    status: { ok: '#1cd164', warn: '#fdcb5c', bad: '#fe6172' },
+    gradient: ['#ffd600', '#ff7a00', '#ff0169', '#d300c5', '#7638fa'],
+    extras: [['Yellow', '#ffd600'], ['Orange', '#ff7a00'], ['Red', '#ff3040'], ['Pink', '#ff0169'], ['Lavender', '#d300c5'], ['Purple', '#7638fa'], ['Button hover', '#4150f7'], ['Link', '#708dff'], ['Legacy blue', '#0095f6']] },
+  { id: 'netflix', group: 'Products & brands', name: 'Netflix',
+    note: 'Netflix Hawkins tokens from its live site CSS: black page, #232323 controls, #5a5a5a borders and one red. #141414 is the browse-page background, which is observed, not from a token file.',
+    roles: { bg: '#000000', surface: '#141414', raised: '#232323', border: '#5a5a5a', text: '#ffffff', muted: '#b3b3b3', accent: '#e50914', onAccent: '#ffffff' },
+    status: { ok: '#2bb871', warn: '#d89d31', bad: '#eb3942' },
+    extras: [['Red hover', '#cc0812'], ['Pressed red', '#b20710'], ['Logo shade', '#b1060e'], ['Brand purple', '#78289b'], ['Brand blue', '#005fe6'], ['Brand green', '#32c896'], ['Brand gold', '#ffc846']] },
+  { id: 'discord', group: 'Products & brands', name: 'Discord',
+    note: 'Discord\'s 2025 Dark theme, from the client\'s resolved CSS tokens: #222327 chat, #1a1a1e sidebar and Blurple for primary actions. Ash and Onyx backgrounds are in the extras.',
+    roles: { bg: '#222327', surface: '#1a1a1e', raised: '#28282d', border: '#393a3f', text: '#efeff1', muted: '#96979e', accent: '#5865f2', onAccent: '#ffffff' },
+    status: { ok: '#5eb479', warn: '#ea9800', bad: '#f87e7a' },
+    extras: [['Blurple', '#5865f2'], ['Brand text', '#798df9'], ['Link', '#4d96ee'], ['Input', '#393a41'], ['Fuchsia', '#eb459e'], ['Danger button', '#d22d39'], ['Ash chat', '#393a41'], ['Onyx chat', '#101013']] },
+  { id: 'stripe', group: 'Products & brands', name: 'Stripe',
+    note: 'Stripe ships no public dark mode. These are the Sail dark palette values found in the Dashboard bundle (community capture), with the Sail 400 hues for status.',
+    roles: { bg: '#14171d', surface: '#1b1e25', raised: '#21252c', border: '#2b3039', text: '#eceef1', muted: '#a9b2c2', accent: '#746cff', onAccent: '#ffffff' },
+    status: { ok: '#3fa40d', warn: '#ed6704', bad: '#fc526a' },
+    extras: [['Blurple 600', '#9289fe'], ['Brand blurple', '#533afd'], ['Downriver', '#061b31'], ['Orange', '#ff6118'], ['Lemon', '#ffcc55'], ['Magenta', '#f44bcc'], ['Ruby', '#ea2261']] },
+  { id: 'slack', group: 'Products & brands', name: 'Slack',
+    note: 'Slack dark tokens as computed from the live web client (.sk-client-theme--dark): #1a1d21 base, #212428 panels and the #177e56 green button. Aubergine and the logo colours stay in the supporting set.',
+    roles: { bg: '#1a1d21', surface: '#212428', raised: '#2b2e32', border: '#373a3e', text: '#f8f8f8', muted: '#9a9b9e', accent: '#177e56', onAccent: '#f8f8f8' },
+    status: { ok: '#3daa7c', warn: '#dea700', bad: '#de678a' },
+    extras: [['Secondary text', '#b9babd'], ['Link', '#1d9bd1'], ['Aubergine dark sidebar', '#19171d'], ['Aubergine', '#4a154b'], ['Blue', '#36c5f0'], ['Green', '#2eb67d'], ['Yellow', '#ecb22e'], ['Red', '#e01e5a']] },
+  { id: 'x', group: 'Products & brands', name: 'X',
+    note: 'X dark theme from its live CSS: black page, #141414 and #262626 layers, #999999 secondary text and a white primary button. Brand blue is for links and the brand button.',
+    roles: { bg: '#000000', surface: '#141414', raised: '#262626', border: '#333333', text: '#ffffff', muted: '#999999', accent: '#ffffff', onAccent: '#000000' },
+    status: { ok: '#00ba7c', warn: '#ffd400', bad: '#f4212e' },
+    extras: [['Brand blue', '#1d9bf0'], ['Blue hover', '#43b3f6'], ['Faint text', '#4d4d4d'], ['Magenta', '#f91880'], ['Purple', '#7856ff'], ['Orange', '#ff7a00'], ['Teal', '#00afb6'], ['Old Dim', '#15202b']] },
+
+  { id: 'midnight-opulence', group: 'Curated', name: 'Midnight opulence',
+    note: 'Your four colours: ink and navy layers, the deep blue as the edge, and the honey gold as the only accent.',
+    roles: { bg: '#1a1a2e', surface: '#16213e', raised: '#1b2a4e', border: '#0f3460', text: '#f4ede1', muted: '#9fa3bb', accent: '#efc07b', onAccent: '#1a1a2e' },
+    status: { ok: '#7fbf9a', warn: '#e8a65a', bad: '#e57373' },
+    extras: [['Ink', '#1a1a2e'], ['Navy', '#16213e'], ['Deep blue', '#0f3460'], ['Honey gold', '#efc07b']] },
+  { id: 'platinum-prestige', group: 'Curated', name: 'Platinum prestige',
+    note: 'Your four colours: slate layers, silver for secondary text and a platinum-white primary button.',
+    roles: { bg: '#2c3e50', surface: '#34495e', raised: '#3c5266', border: '#4d647a', text: '#ecf0f1', muted: '#bdc3c7', accent: '#ecf0f1', onAccent: '#2c3e50' },
+    status: { ok: '#7ccba0', warn: '#f0c674', bad: '#f08a80' },
+    extras: [['Slate', '#2c3e50'], ['Steel', '#34495e'], ['Silver', '#bdc3c7'], ['Platinum', '#ecf0f1']] },
+  { id: 'sapphire-dreams', group: 'Curated', name: 'Sapphire dreams',
+    note: 'Your three colours: near-black base, sapphire for edges and the sea-teal as the accent.',
+    roles: { bg: '#0f1419', surface: '#141c25', raised: '#1a2633', border: '#1e3a5f', text: '#e6eef2', muted: '#8fa3b0', accent: '#4a90a4', onAccent: '#0f1419' },
+    status: { ok: '#5fbf8f', warn: '#e0b45e', bad: '#e8737a' },
+    extras: [['Night', '#0f1419'], ['Sapphire', '#1e3a5f'], ['Sea teal', '#4a90a4']] },
+  { id: 'arctic-luxury', group: 'Curated', name: 'Arctic luxury',
+    note: 'Your palette is light-first, so this dark version is built on the slate green, with ghost white type and the steel blue as accent.',
+    roles: { bg: '#0d1515', surface: '#132020', raised: '#1a2b2b', border: '#2f4f4f', text: '#f8f8ff', muted: '#a9b8c9', accent: '#b0c4de', onAccent: '#0d1515' },
+    status: { ok: '#7cc7a0', warn: '#e5c07b', bad: '#ec8a86' },
+    extras: [['Ghost white', '#f8f8ff'], ['Lavender', '#e6e6fa'], ['Steel blue', '#b0c4de'], ['Slate green', '#2f4f4f']] },
+];
+
+// Light counterparts, keyed by palette id. Product entries use each brand's real light theme; Curated entries are designed to match their dark version.
+const LIGHT = {
+  'noir-champagne': { note: 'Ivory paper, ink-black type and an aged gold. The daylight version of the same private-bank feel.',
+    roles: { bg: '#f8f5ee', surface: '#f1ece1', raised: '#e9e2d3', border: '#dcd2bd', text: '#1a1712', muted: '#675e4e', accent: '#80652a', onAccent: '#ffffff' },
+    status: { ok: '#3f7346', warn: '#8f640f', bad: '#ac3e2c' } },
+  'emerald-vault': { note: 'Pale sage paper with bottle-green type and accent. Brass stays in the supporting colours.',
+    roles: { bg: '#f4f6f2', surface: '#ebefe8', raised: '#e1e7de', border: '#cdd8cd', text: '#0d1f18', muted: '#4d6157', accent: '#1f6b4f', onAccent: '#ffffff' },
+    status: { ok: '#2b7550', warn: '#8c630e', bad: '#aa402d' } },
+  'bordeaux': { note: 'Blush-white paper with claret type and a deep wine accent. Feels like a printed wine list.',
+    roles: { bg: '#faf5f3', surface: '#f3eae7', raised: '#ecdfdb', border: '#dfccc7', text: '#2a0f14', muted: '#73575a', accent: '#7a1f2e', onAccent: '#ffffff' },
+    status: { ok: '#467536', warn: '#8f5f12', bad: '#ad2439' } },
+  'sapphire-night': { note: 'Cool white with navy type and a true sapphire accent. Crisp enough for dense dashboards.',
+    roles: { bg: '#f5f7fc', surface: '#eceff8', raised: '#e2e7f4', border: '#cdd5ea', text: '#0c1426', muted: '#515d76', accent: '#2f4fb8', onAccent: '#ffffff' },
+    status: { ok: '#1f7a53', warn: '#8f630d', bad: '#bb3443' } },
+  'titanium': { note: 'Warm grey paper with graphite type. The accent is near-black, so the interface stays colourless.',
+    roles: { bg: '#f6f5f2', surface: '#eeede9', raised: '#e5e3de', border: '#d5d2cb', text: '#161718', muted: '#5e5c57', accent: '#2a2b2e', onAccent: '#f4f1ea' },
+    status: { ok: '#3c744e', warn: '#86631c', bad: '#a54238' } },
+  'cognac': { note: 'Cream paper with tobacco-brown type and a burnt cognac accent. Leather-goods catalogue in daylight.',
+    roles: { bg: '#faf6f1', surface: '#f3ece3', raised: '#ebe1d4', border: '#decfbb', text: '#24170e', muted: '#715c49', accent: '#9a4e1c', onAccent: '#ffffff' },
+    status: { ok: '#4a7533', warn: '#8c600e', bad: '#a83d2a' } },
+  'github-dark': { name: 'GitHub light', note: 'Primer light tokens, the default light theme on GitHub. Same rule: green for the primary button, blue for links.',
+    roles: { bg: '#ffffff', surface: '#f6f8fa', raised: '#eff2f5', border: '#d1d9e0', text: '#1f2328', muted: '#59636e', accent: '#1f883d', onAccent: '#ffffff' },
+    status: { ok: '#1a7f37', warn: '#9a6700', bad: '#d1242f' },
+    extras: [['Inset', '#f6f8fa'], ['Link', '#0969da'], ['Done', '#8250df'], ['Severe', '#bc4c00'], ['Sponsors', '#bf3989']] },
+  'github-dimmed': { name: 'GitHub light', note: 'GitHub has no dimmed light theme; Dark dimmed users get the standard Primer light theme in daytime, so that is what this shows.',
+    roles: { bg: '#ffffff', surface: '#f6f8fa', raised: '#eff2f5', border: '#d1d9e0', text: '#1f2328', muted: '#59636e', accent: '#1f883d', onAccent: '#ffffff' },
+    status: { ok: '#1a7f37', warn: '#9a6700', bad: '#d1242f' },
+    extras: [['Link', '#0969da'], ['Done', '#8250df'], ['Severe', '#bc4c00'], ['Sponsors', '#bf3989']] },
+  'notion-dark': { name: 'Notion light', note: 'Notion\'s own light values: white page, #fbfbfa sidebar, #37352f brown-black text and pastel tag fills. Source: Notion CSS as mirrored by notion-enhancer.',
+    roles: { bg: '#ffffff', surface: '#fbfbfa', raised: '#efefee', border: '#e9e9e7', text: '#37352f', muted: '#787774', accent: '#2383e2', onAccent: '#ffffff' },
+    status: { ok: ['#448361', '#edf3ec'], warn: ['#d9730d', '#fbecdd'], bad: ['#d44c47', '#fdebec'] },
+    extras: [['Brown', '#9f6b53'], ['Orange', '#d9730d'], ['Yellow', '#cb912f'], ['Green', '#448361'], ['Blue', '#337ea9'], ['Purple', '#9065b0'], ['Pink', '#c14c8a'], ['Red', '#d44c47'],
+      ['Purple tag', '#f4f0f7'], ['Blue tag', '#e7f3f8'], ['Brown tag', '#f4eeee'], ['Gray tag', '#f1f1ef'], ['Accent hover', '#0075d3']] },
+  'cred-neopop': { note: 'Official NeoPOP light tokens: white page, #fbfbfb and #efefef layers, #e0e0e0 borders, black type at 90% and 70%, and a black primary button.',
+    roles: { bg: '#ffffff', surface: '#fbfbfb', raised: '#efefef', border: '#e0e0e0', text: '#252525', muted: '#565656', accent: '#0d0d0d', onAccent: '#ffffff' },
+    status: { ok: '#06c270', warn: '#f08d32', bad: '#ee4d37' },
+    extras: [['Pop white 100', '#d2d2d2'], ['Poli purple', '#6a35ff'], ['Mannna', '#ffcb45'], ['Park green', '#3bffad'], ['Orange sunshine', '#ff8744'], ['Pink pong', '#ff426f'], ['Yoyo', '#aa3fff'], ['Neo paccha', '#e5fe40'], ['Info blue', '#144cc7']] },
+  'linear': { note: 'From Linear\'s live light theme CSS: white page, #f9f8f9 panels, #282a30 text and the brighter #7070ff brand violet.',
+    roles: { bg: '#ffffff', surface: '#f9f8f9', raised: '#f4f2f4', border: '#e9e8ea', text: '#282a30', muted: '#6f6e77', accent: '#7070ff', onAccent: '#ffffff' },
+    status: { ok: '#27a644', warn: '#f0bf00', bad: '#eb5757' },
+    extras: [['Secondary text', '#3c4149'], ['Quaternary text', '#86848d'], ['Accent hover', '#8989f0'], ['Accent tint', '#f1f1ff'], ['Indigo', '#5e6ad2'], ['Raised 2', '#eeedef']] },
+  'vercel': { note: 'Geist light tokens from vercel.com/geist/colors: white page, #fafafa Background 2, a tight grey scale and a Gray 1000 (#171717) primary button.',
+    roles: { bg: '#ffffff', surface: '#fafafa', raised: '#f2f2f2', border: '#ebebeb', text: '#171717', muted: '#4c4c4c', accent: '#171717', onAccent: '#ffffff' },
+    status: { ok: '#297a3a', warn: '#a35200', bad: '#cb2a2f' },
+    extras: [['Blue 700', '#0072f5'], ['Blue 800', '#0062d1'], ['Gray 200', '#ebebeb'], ['Gray 300', '#e6e6e6'], ['Gray 500', '#c9c9c9']] },
+  'apple-dark': { name: 'Apple light', note: 'Apple HIG light mode: #f2f2f7 grouped background, white cards and the June 2025 system colours. Classic blue (#007aff) is in the extras.',
+    roles: { bg: '#f2f2f7', surface: '#ffffff', raised: '#e5e5ea', border: '#c6c6c8', text: '#000000', muted: '#8a8a8e', accent: '#0088ff', onAccent: '#ffffff' },
+    status: { ok: '#34c759', warn: '#ff8d28', bad: '#ff383c' },
+    extras: [['Indigo', '#6155f5'], ['Purple', '#cb30e0'], ['Pink', '#ff2d55'], ['Teal', '#00c3d0'], ['Mint', '#00c8b3'], ['Cyan', '#00c0e8'], ['Yellow', '#ffcc00'], ['Gray', '#8e8e93'], ['Classic blue', '#007aff']] },
+  'spotify': { note: 'Spotify Encore light theme, from the same live CSS: white base, #f5f5f5 highlight, black type and the same green button with black text.',
+    roles: { bg: '#ffffff', surface: '#f5f5f5', raised: '#ebebeb', border: '#dedede', text: '#000000', muted: '#656565', accent: '#1ed760', onAccent: '#000000' },
+    status: { ok: '#107434', warn: '#955500', bad: '#c91123' },
+    extras: [['Pressed', '#e2e2e2'], ['Button hover', '#3be477'], ['Legacy green', '#1db954'], ['Announcement', '#0b62c8'], ['Negative button', '#e91429'], ['Brand black', '#191414']] },
+
+  'walmart-spark': { note: 'Living Design semantic tokens: white background, #f8f8f8 subtle background, #2e2f32 text and True Blue (#0053e2) for actions. Spark yellow stays with the logo and highlights.',
+    roles: { bg: '#ffffff', surface: '#f8f8f8', raised: '#f1f1f2', border: '#e3e4e5', text: '#2e2f32', muted: '#515357', accent: '#0053e2', onAccent: '#ffffff' },
+    status: { ok: '#2a8703', warn: '#995213', bad: '#ea1100' },
+    extras: [['Primary hover', '#114ab6'], ['Primary pressed', '#002e99'], ['Bentonville blue', '#001e60'], ['Spark yellow', '#ffc220'], ['Subtlest text', '#74767c'], ['Strong border', '#2e2f32']] },
+  'instagram': { note: 'Instagram web light mode, from its live CSS: white page, #f3f5f7 secondary background, #0c1014 text and the #4a5df9 button blue.',
+    roles: { bg: '#ffffff', surface: '#f3f5f7', raised: '#efefef', border: '#dbdfe4', text: '#0c1014', muted: '#6a717a', accent: '#4a5df9', onAccent: '#ffffff' },
+    status: { ok: '#008e28', warn: '#fdcb5c', bad: '#e0010d' },
+    extras: [['Yellow', '#ffd600'], ['Orange', '#ff7a00'], ['Red', '#ff3040'], ['Pink', '#ff0169'], ['Lavender', '#d300c5'], ['Purple', '#7638fa'], ['Button hover', '#4150f7'], ['Link', '#00376b'], ['Legacy blue', '#0095f6']] },
+  'netflix': { note: 'Netflix has no light mode toggle. These are the live values from its light help centre: white, #f5f5f1 panels, #221f1f type and the same red.',
+    roles: { bg: '#ffffff', surface: '#f5f5f1', raised: '#eaeae6', border: '#d5d4d1', text: '#221f1f', muted: '#4d4d4d', accent: '#e50914', onAccent: '#ffffff' },
+    status: { ok: '#2bb871', warn: '#9f6c0f', bad: '#c11119' },
+    extras: [['Button hover', '#d30206'], ['Brand button', '#c11119'], ['Input border', '#808080'], ['Logo shade', '#b1060e']] },
+  'discord': { note: 'Discord\'s 2025 Light theme, from the client\'s resolved CSS tokens: white chat, #fbfbfb sidebar, #2e2e34 text and Blurple for actions.',
+    roles: { bg: '#ffffff', surface: '#fbfbfb', raised: '#ebecec', border: '#d5d5d9', text: '#2e2e34', muted: '#6c6d76', accent: '#5865f2', onAccent: '#ffffff' },
+    status: { ok: '#01713a', warn: '#945300', bad: '#b92733' },
+    extras: [['Blurple', '#5865f2'], ['Brand text', '#525fe0'], ['Link', '#006dd4'], ['Subtle border', '#e2e2e4'], ['Fuchsia', '#eb459e'], ['Danger button', '#d6363f']] },
+  'stripe': { note: 'Stripe light, its real home: Sail tokens from docs.stripe.com (white, #f6f8fa containers, #414552 text) and the current #533afd brand blurple from stripe.com.',
+    roles: { bg: '#ffffff', surface: '#f6f8fa', raised: '#ebeef1', border: '#d5dbe1', text: '#414552', muted: '#687385', accent: '#533afd', onAccent: '#ffffff' },
+    status: { ok: '#228403', warn: '#c84801', bad: '#df1b41' },
+    extras: [['Sail purple', '#625afa'], ['Link', '#5469d4'], ['Blue 500', '#0570de'], ['Code block', '#302476'], ['Downriver', '#061b31'], ['Orange', '#ff6118'], ['Lemon', '#ffcc55'], ['Magenta', '#f44bcc'], ['Ruby', '#ea2261']] },
+  'slack': { note: 'Slack light tokens from its live Slack Kit CSS: white base, #f8f8f8 panels, Slack Black (#1d1c1d) type and the #007a5a green button.',
+    roles: { bg: '#ffffff', surface: '#f8f8f8', raised: '#f2f2f2', border: '#dddddd', text: '#1d1c1d', muted: '#5e5d60', accent: '#007a5a', onAccent: '#ffffff' },
+    status: { ok: '#007a5a', warn: '#c79600', bad: '#c01343' },
+    extras: [['Link', '#1264a3'], ['Aubergine sidebar', '#3f0e40'], ['Aubergine', '#4a154b'], ['Horchata', '#f4ede4'], ['Blue', '#36c5f0'], ['Green', '#2eb67d'], ['Yellow', '#ecb22e'], ['Red', '#e01e5a']] },
+  'x': { note: 'X light theme from its live CSS: white page, #f2f2f2 and #ebebeb layers, #666666 secondary text and a #141414 primary button.',
+    roles: { bg: '#ffffff', surface: '#f2f2f2', raised: '#ebebeb', border: '#d9d9d9', text: '#000000', muted: '#666666', accent: '#141414', onAccent: '#ffffff' },
+    status: { ok: '#00ba7c', warn: '#ffd400', bad: '#f4212e' },
+    extras: [['Brand blue', '#1d9bf0'], ['Blue hover', '#0083eb'], ['Divider', '#f0f0f0'], ['Faint text', '#b2b2b2'], ['Magenta', '#f91880'], ['Purple', '#7856ff']] },
+
+  'midnight-opulence': { note: 'Warm cream paper with ink type. The deep blue becomes the accent; the honey gold drops to highlights only, because it is too pale for text on white.',
+    roles: { bg: '#fbf8f2', surface: '#f4efe5', raised: '#ece5d7', border: '#ddd3c1', text: '#1a1a2e', muted: '#5c5d72', accent: '#0f3460', onAccent: '#ffffff' },
+    status: { ok: '#2f7a50', warn: '#8f5f12', bad: '#b3362f' } },
+  'platinum-prestige': { note: 'Platinum paper with slate type and a slate primary button. Silver becomes the border.',
+    roles: { bg: '#ecf0f1', surface: '#f6f8f8', raised: '#e2e7e9', border: '#bdc3c7', text: '#2c3e50', muted: '#55687a', accent: '#2c3e50', onAccent: '#ecf0f1' },
+    status: { ok: '#237a4f', warn: '#8a5d10', bad: '#b03a2e' } },
+  'sapphire-dreams': { note: 'Misty white with night type. Sapphire becomes the accent; sea-teal stays for fills and charts, since it is under 4.5:1 on white.',
+    roles: { bg: '#f4f8fa', surface: '#eaf1f4', raised: '#dfe9ee', border: '#c7d7e0', text: '#0f1419', muted: '#4c5f6b', accent: '#1e3a5f', onAccent: '#ffffff' },
+    status: { ok: '#22784f', warn: '#8c5f10', bad: '#b8343f' } },
+  'arctic-luxury': { note: 'Your palette as given: ghost white and lavender layers, a steel-blue edge and slate green for type and actions.',
+    roles: { bg: '#f8f8ff', surface: '#f0f0fc', raised: '#e6e6fa', border: '#c9d3e6', text: '#1c2f2f', muted: '#4f6464', accent: '#2f4f4f', onAccent: '#f8f8ff' },
+    status: { ok: '#2a7550', warn: '#8a5f12', bad: '#ad3a36' } },
+};
+
+const GROUP_ORDER = ['Curated', 'Products & brands', 'Added by you'];
+const STEPS = ['100', '200', '300', '400', '500', '600', '700', '800', '900'];
+const ROLE_INFO = [
+  ['bg', 'Background', 40, 'Page background'],
+  ['surface', 'Surface', 18, 'Cards, sidebars and panels'],
+  ['raised', 'Raised', 9, 'Inputs, menus, hovered and selected rows'],
+  ['border', 'Border', 5, '1px dividers and outlines'],
+  ['muted', 'Muted text', 8, 'Secondary text, captions and placeholders'],
+  ['text', 'Text', 10, 'Headings and body text'],
+  ['accent', 'Accent', 10, 'Primary buttons, links, focus rings and selected states'],
+];
+const FALLBACK_STATUS = { ok: '#6fbf8e', warn: '#d9b25f', bad: '#e0707a' };
+const FALLBACK_STATUS_LIGHT = { ok: '#2b7550', warn: '#8c630e', bad: '#b03a3f' };
+const KEY_MODE = 'palette-picker:mode';
+const KEY_SHORTLIST = 'palette-picker:shortlist';
+const KEY_CUSTOM = 'palette-picker:custom';
+
+const $ = (id) => document.getElementById(id);
+const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+function normHex(h) {
+  h = h.toLowerCase();
+  return h.length === 4 ? '#' + [...h.slice(1)].map((c) => c + c).join('') : h;
+}
+
+function parse(text) {
+  const families = [];
+  const famRe = /['"]?([a-z0-9_\- ]+?)['"]?\s*:\s*\{([^{}]*)\}/gi;
+  let m;
+  while ((m = famRe.exec(text))) {
+    const shades = {};
+    const shadeRe = /['"]?(DEFAULT|\d{3})['"]?\s*:\s*['"](#[0-9a-f]{6}|#[0-9a-f]{3})['"]/gi;
+    let s;
+    while ((s = shadeRe.exec(m[2]))) shades[/default/i.test(s[1]) ? 'DEFAULT' : s[1]] = normHex(s[2]);
+    if (!STEPS.every((k) => shades[k])) continue;
+    shades.DEFAULT ??= shades['500'];
+    families.push({ key: m[1].trim(), shades });
+  }
+  return families;
+}
+
+const humanize = (k) => { const s = k.replace(/[_-]+/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
+
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+const toHex = (c) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return toHex(x.map((v, i) => v * t + y[i] * (1 - t))); };
+function luminance(hex) {
+  const [r, g, b] = rgb(hex).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) { const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); }
+function saturation(hex) {
+  const [r, g, b] = rgb(hex).map((v) => v / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  return max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+}
+const readableOn = (bg, light, dark) => (contrast(bg, light) >= contrast(bg, dark) ? light : dark);
+const grade = (r) => (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'AA for large text only' : 'fails');
+
+// Ramp palettes have no surface tokens, so surfaces are tinted from the lead scale's lightest step.
+function fromRamps(id, group, text, name) {
+  const families = parse(text);
+  if (!families.length) return null;
+  const totals = {}, seen = {};
+  families.forEach((f) => { totals[f.key] = (totals[f.key] || 0) + 1; });
+  families.forEach((f) => {
+    seen[f.key] = (seen[f.key] || 0) + 1;
+    f.label = humanize(f.key) + (totals[f.key] > 1 ? ' ' + seen[f.key] : '');
+  });
+  const lead = families[0].shades;
+  const accentFam = families.reduce((best, f) => (saturation(f.shades['700']) > saturation(best.shades['700']) ? f : best), families[0]);
+  const bg = lead['200'], text900 = lead['900'];
+  const accent = accentFam.shades['700'];
+  let t = 0.55;
+  while (t < 0.95 && contrast(mix(text900, bg, t), bg) < 4.6) t += 0.05;
+  const muted = mix(text900, bg, t);
+  // Light mode flips the scale: paper from the 900 step, type from the 200 step, accent one step darker.
+  const bgL = mix(text900, '#ffffff', 0.1), accentL = accentFam.shades['600'];
+  let tl = 0.55;
+  while (tl < 0.95 && contrast(mix(bg, bgL, tl), bgL) < 4.6) tl += 0.05;
+  const unique = [...new Set(families.map((f) => humanize(f.key)))];
+  return {
+    id, group, name: name || humanize(families[0].key), families,
+    note: `${families.length} ${families.length === 1 ? 'scale' : 'scales'}: ${unique.join(', ')}. Surfaces are tinted from the ${humanize(families[0].key).toLowerCase()} scale.`,
+    roles: {
+      bg, surface: mix(text900, bg, 0.045), raised: mix(text900, bg, 0.085), border: mix(text900, bg, 0.16),
+      text: text900, muted, accent, onAccent: readableOn(accent, '#ffffff', lead['100']),
+    },
+    light: {
+      note: `Light version: paper tinted from the ${humanize(families[0].key).toLowerCase()} 900 step, type from its 200 step and the accent from the 600 step.`,
+      roles: {
+        bg: bgL, surface: mix(bg, bgL, 0.035), raised: mix(bg, bgL, 0.07), border: mix(bg, bgL, 0.14),
+        text: bg, muted: mix(bg, bgL, tl), accent: accentL, onAccent: readableOn(accentL, '#ffffff', lead['100']),
+      },
+    },
+  };
+}
+
+let palettes = [];
+let current = 0;
+let shortlist = new Set(load(KEY_SHORTLIST, []));
+let mode = load(KEY_MODE, 'dark') === 'light' ? 'light' : 'dark';
+const other = (m) => (m === 'light' ? 'dark' : 'light');
+const look = (p, m = mode) => (m === 'light' ? { ...p, ...p.light, mode: m } : { ...p, mode: m });
+
+function rebuild() {
+  palettes = [
+    ...CURATED.map((p) => ({ ...p, light: LIGHT[p.id] })),
+    ...YOUR_LIST.map(([name, text], i) => fromRamps('yours-' + i, 'Curated', text, name)).filter(Boolean),
+    ...load(KEY_CUSTOM, []).map((c) => { const p = fromRamps(c.id, 'Added by you', c.text, c.name); if (p) p.custom = true; return p; }).filter(Boolean),
+  ];
+}
+
+function statusOf(p) {
+  const s = p.status || (p.mode === 'light' ? FALLBACK_STATUS_LIGHT : FALLBACK_STATUS);
+  const pair = (v) => {
+    if (Array.isArray(v)) return [v[0], v[1], v[0]];
+    const bg = mix(v, p.roles.surface, 0.16);
+    let fg = v;
+    // Pale chip tints in light mode need darker labels to stay readable.
+    while (p.mode === 'light' && contrast(fg, bg) < 4.5) fg = mix(fg, p.roles.text, 0.88);
+    return [fg, bg, v];
+  };
+  return { ok: pair(s.ok), warn: pair(s.warn), bad: pair(s.bad) };
+}
+
+function visible() {
+  return $('only-shortlist').checked ? palettes.filter((p) => shortlist.has(p.id)) : palettes;
+}
+
+function renderRail() {
+  const list = visible();
+  const box = $('groups');
+  $('count').textContent = `${palettes.length} palettes in dark and light, ${shortlist.size} shortlisted`;
+  box.innerHTML = '';
+  if (!list.length) {
+    box.innerHTML = '<p class="empty">Nothing shortlisted yet. Press S on a palette to keep it here.</p>';
+    return;
+  }
+  GROUP_ORDER.forEach((g) => {
+    const items = list.filter((p) => p.group === g);
+    if (!items.length) return;
+    const sec = document.createElement('div');
+    sec.className = 'group';
+    sec.innerHTML = `<h2>${esc(g)}</h2><div class="sets"></div>`;
+    items.forEach((p) => {
+      const idx = palettes.indexOf(p), r = look(p).roles;
+      const label = document.createElement('label');
+      label.className = 'set';
+      label.innerHTML = `
+        <input type="radio" name="palette" value="${idx}" ${idx === current ? 'checked' : ''}>
+        <span class="set-name">${esc(look(p).name)}</span>
+        <span class="set-star">${shortlist.has(p.id) ? '<span aria-label="Shortlisted">★</span>' : ''}</span>
+        <span class="mini" aria-hidden="true">${[[r.bg, 5], [r.surface, 3], [r.border, 1], [r.text, 2], [r.accent, 2]]
+          .map(([c, w]) => `<i style="flex:${w};background:${c}"></i>`).join('')}</span>`;
+      label.querySelector('input').addEventListener('change', () => select(idx));
+      sec.querySelector('.sets').appendChild(label);
+    });
+    box.appendChild(sec);
+  });
+}
+
+function cssVars(p) {
+  const r = p.roles, st = statusOf(p);
+  const vars = [['bg', r.bg], ['surface', r.surface], ['raised', r.raised], ['border', r.border], ['text', r.text], ['text-muted', r.muted], ['accent', r.accent], ['on-accent', r.onAccent]];
+  if (p.status) vars.push(['success', st.ok[2]], ['warning', st.warn[2]], ['danger', st.bad[2]]);
+  return [`  color-scheme: ${p.mode};`, ...vars.map(([k, v]) => `  --color-${k}: ${v};`)];
+}
+
+function buildPrompt(base) {
+  const p = look(base), r = p.roles, st = statusOf(p), alt = look(base, other(mode));
+  const lines = [];
+  lines.push(`Apply the "${p.name}" ${p.mode} colour palette to this UI.`, '', p.note, '');
+  lines.push('## Colour roles', '', '| Role | Hex | Use it for |', '| --- | --- | --- |');
+  ROLE_INFO.forEach(([k, label, , use]) => lines.push(`| ${label} | ${r[k]} | ${use} |`));
+  lines.push(`| On accent | ${r.onAccent} | Text and icons placed on accent fills |`, '');
+  if (p.status) {
+    lines.push('## Status colours', '', `- Success: ${st.ok[2]}`, `- Warning: ${st.warn[2]}`, `- Danger: ${st.bad[2]}`);
+    if (Array.isArray(p.status.ok)) lines.push(`- Status chip fills: success ${st.ok[1]}, warning ${st.warn[1]}, danger ${st.bad[1]}`);
+    else if ([st.ok, st.warn, st.bad].some(([fg, , v]) => fg !== v)) lines.push(`- Status chip labels (darker, for 4.5:1 on tinted fills): success ${st.ok[0]}, warning ${st.warn[0]}, danger ${st.bad[0]}`);
+    lines.push('');
+  }
+  if (p.extras?.length) {
+    lines.push('## Supporting colours', '', p.extras.map(([n, h]) => `- ${n}: ${h}`).join('\n'), '');
+  }
+  if (p.gradient) {
+    lines.push('## Brand gradient', '', `linear-gradient(45deg, ${p.gradient.join(', ')})`, '', 'Use it only for the logo, avatar rings or one hero moment. Never behind body text.', '');
+  }
+  if (p.families) {
+    lines.push('## Full scales (100 to 900)', '');
+    p.families.forEach((f) => lines.push(`- ${f.label}: ${STEPS.map((s) => `${s} ${f.shades[s]}`).join(', ')}`));
+    lines.push('');
+  }
+  lines.push('## CSS variables', '', '```css', ':root {', ...cssVars(p), '}', '```', '');
+  const c1 = contrast(r.text, r.bg), c2 = contrast(r.muted, r.bg), c3 = contrast(r.onAccent, r.accent), c4 = contrast(r.accent, r.bg);
+  lines.push('## Contrast (WCAG 2)', '',
+    `- Text on background: ${c1.toFixed(1)}:1, ${grade(c1)}`,
+    `- Muted text on background: ${c2.toFixed(1)}:1, ${grade(c2)}`,
+    `- On-accent text on accent: ${c3.toFixed(1)}:1, ${grade(c3)}`,
+    `- Accent on background: ${c4.toFixed(1)}:1, ${grade(c4)}`, '');
+  lines.push('## Rules', '',
+    p.mode === 'dark' ? '- Keep the whole interface dark. Do not add light sections.' : '- Keep the whole interface light. Do not add dark sections.',
+    p.mode === 'dark' ? '- Build depth with background, then surface, then raised. Use borders, not heavy shadows.'
+      : '- Build depth with background, surface and raised layers plus 1px borders. Keep shadows soft and rare.',
+    '- Use the accent sparingly: one primary action per view, plus links, focus rings and selected states.',
+    '- Use status colours only to show status.',
+    '- Do not introduce colours outside this palette. For tints, use color-mix() with these values.',
+    '- Keep body text at 4.5:1 contrast or higher.');
+  if (c3 < 4.5) lines.push('- On-accent text is below 4.5:1, so use accent fills only behind bold labels of 18px or larger, or icons.');
+  if (c4 < 3) lines.push('- The accent is below 3:1 against the background, so do not use it alone for links or thin icons.');
+  lines.push('', `## ${alt.mode === 'light' ? 'Light' : 'Dark'} mode counterpart`, '',
+    `Only if the UI needs a theme switch: the same palette in ${alt.mode} mode. Apply it under [data-theme="${alt.mode}"] and keep the variable names identical.`, '',
+    '```css', `[data-theme="${alt.mode}"] {`, ...cssVars(alt), '}', '```');
+  return lines.join('\n');
+}
+
+function renderStage() {
+  const p = look(palettes[current]), r = p.roles, st = statusOf(p);
+  const root = document.documentElement.style;
+  Object.entries({ bg: r.bg, surface: r.surface, raised: r.raised, border: r.border, text: r.text, muted: r.muted, accent: r.accent, 'on-accent': r.onAccent })
+    .forEach(([k, v]) => root.setProperty('--' + k, v));
+  const listed = shortlist.has(p.id);
+
+  const bands = ROLE_INFO.map(([k, label, w]) => {
+    const fg = readableOn(r[k], r.text, r.bg);
+    return `<button class="band" style="--w:${w};flex-grow:${w};background:${r[k]};color:${fg}" data-hex="${r[k]}" aria-label="Copy ${label} ${r[k]}"><b>${label}</b><span>${r[k]}</span></button>`;
+  }).join('');
+
+  const pill = (label, [fg, bg]) => `<span class="pill" style="color:${fg};background:${bg}">${label}</span>`;
+  const rows = [
+    ['Hartwell & Co.', 'INV-2041', '£6,200.00', '12 May', pill('Paid', st.ok)],
+    ['Maison Vère', 'INV-2042', '£4,850.00', '3 June', pill('Due in 3 days', st.warn)],
+    ['Aldous Studio', 'INV-2038', '£3,120.00', '28 April', pill('Overdue', st.bad)],
+    ['Kinloch Estates', 'INV-2043', '£4,250.00', '9 June', pill('Paid', st.ok)],
+  ].map(([c, n, a, d, s]) => `<div class="w-row"><div>${c}<div class="sub">${n}</div></div><div class="num">${a}</div><div class="sub">${d}</div>${s}</div>`).join('');
+
+  const grad = p.gradient ? `linear-gradient(45deg, ${p.gradient.join(', ')})` : '';
+  const swatches = (grad ? `
+    <button class="swatch wide" data-hex="${grad}" aria-label="Copy brand gradient"><i style="background:${grad}"></i><span><b>Brand gradient</b>${p.gradient.join(' → ')}</span></button>` : '') + (p.extras || []).map(([n, h]) => `
+    <button class="swatch" data-hex="${h}" aria-label="Copy ${esc(n)} ${h}"><i style="background:${h}"></i><span><b>${esc(n)}</b>${h}</span></button>`).join('');
+
+  const ramps = p.families ? p.families.map((f) => `
+    <div><div class="ramp-name">${esc(f.label)}</div>
+    <div class="ramp">${STEPS.map((s) => {
+      const h = f.shades[s];
+      return `<button data-hex="${h}" style="background:${h};color:${readableOn(h, '#ffffff', '#000000')}" aria-label="Copy ${esc(f.label)} ${s} ${h}"><span>${s}<br>${h}</span></button>`;
+    }).join('')}</div></div>`).join('') : '';
+
+  $('stage').innerHTML = `
+    <header class="head">
+      <div>
+        <h1>${esc(p.name)}</h1>
+        <p>${esc(p.note)}</p>
+      </div>
+      <div class="actions">
+        <button class="btn" id="shortlist-btn" aria-pressed="${listed}">${listed ? '★ Shortlisted' : 'Add to shortlist'}</button>
+        ${p.custom ? '<button class="btn" id="remove-btn">Remove palette</button>' : ''}
+        <button class="btn primary" id="prompt-btn">Copy prompt for agent</button>
+      </div>
+    </header>
+
+    <div>
+      <div class="strip" role="group" aria-label="Colour roles, sized by how much of a screen each one covers">${bands}</div>
+      <p class="strip-note">Each band is sized by how much of a typical screen that role covers. Click any colour to copy it.</p>
+    </div>
+
+    <div class="window${p.pop ? ' pop' : ''}" aria-label="Sample screen in ${esc(p.name)}, ${p.mode} mode">
+      <div class="w-side">
+        <div class="w-org">Ashcombe</div>
+        <div class="w-nav">Overview</div>
+        <div class="w-nav on">Invoices</div>
+        <div class="w-nav">Clients</div>
+        <div class="w-nav">Reports</div>
+        <div class="w-nav">Settings</div>
+      </div>
+      <div class="w-main">
+        <div class="w-top">
+          <div><h3>Invoices</h3><p>4 open, £18,420.00 outstanding</p></div>
+          <div class="w-btns"><span class="w-btn">Export</span><span class="w-btn primary">New invoice</span></div>
+        </div>
+        <div class="w-search">Search clients or invoice numbers</div>
+        <div class="w-table">
+          <div class="w-row th"><div>Client</div><div class="num">Amount</div><div>Due</div><div>Status</div></div>
+          ${rows}
+        </div>
+      </div>
+    </div>
+
+    ${swatches ? `<section><h2>Supporting colours</h2><div class="swatches">${swatches}</div></section>` : ''}
+    ${ramps ? `<section><h2>Full scales</h2><p>Hover a scale to read its values.</p><div class="ramps">${ramps}</div></section>` : ''}
+
+    <details class="prompt">
+      <summary>Read the prompt before copying</summary>
+      <pre id="prompt-text"></pre>
+    </details>`;
+
+  $('prompt-text').textContent = buildPrompt(palettes[current]);
+  $('shortlist-btn').addEventListener('click', toggleShortlist);
+  $('prompt-btn').addEventListener('click', copyPrompt);
+  $('remove-btn')?.addEventListener('click', removeCustom);
+  $('stage').querySelectorAll('[data-hex]').forEach((b) => b.addEventListener('click', () => copy(b.dataset.hex, `Copied ${b.dataset.hex}`)));
+}
+
+function select(idx, focus = false) {
+  current = idx;
+  history.replaceState(null, '', '#' + palettes[idx].id + (mode === 'light' ? '/light' : ''));
+  renderRail();
+  renderStage();
+  const input = document.querySelector(`#groups input[value="${idx}"]`);
+  if (input) {
+    input.closest('.set').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (focus) input.focus({ preventScroll: true });
+  }
+}
+
+function step(dir) {
+  const list = visible();
+  if (!list.length) return;
+  const order = GROUP_ORDER.flatMap((g) => list.filter((p) => p.group === g));
+  const pos = order.indexOf(palettes[current]);
+  const next = order[(pos + dir + order.length) % order.length];
+  select(palettes.indexOf(next), true);
+}
+
+function toggleShortlist() {
+  const id = palettes[current].id;
+  shortlist.has(id) ? shortlist.delete(id) : shortlist.add(id);
+  save(KEY_SHORTLIST, [...shortlist]);
+  if ($('only-shortlist').checked && !shortlist.size) $('only-shortlist').checked = false;
+  renderRail();
+  renderStage();
+  toast(shortlist.has(id) ? 'Added to shortlist' : 'Removed from shortlist');
+}
+
+function removeCustom() {
+  const p = palettes[current];
+  save(KEY_CUSTOM, load(KEY_CUSTOM, []).filter((c) => c.id !== p.id));
+  shortlist.delete(p.id);
+  save(KEY_SHORTLIST, [...shortlist]);
+  rebuild();
+  select(0);
+  toast('Palette removed');
+}
+
+function copyPrompt() { copy(buildPrompt(palettes[current]), 'Prompt copied'); }
+
+async function copy(text, msg) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  toast(msg);
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+$('add-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = $('add-text').value;
+  const id = 'c' + Date.now().toString(36);
+  const p = fromRamps(id, 'Added by you', text, $('add-name').value.trim());
+  if (!p) {
+    $('add-err').textContent = 'No complete colour scales found. Each colour needs shades 100 to 900.';
+    return;
+  }
+  save(KEY_CUSTOM, [...load(KEY_CUSTOM, []), { id, text, name: $('add-name').value.trim() }]);
+  $('add-err').textContent = '';
+  e.target.reset();
+  rebuild();
+  select(palettes.findIndex((x) => x.id === id));
+  toast('Palette added');
+});
+
+$('only-shortlist').addEventListener('change', () => {
+  const list = visible();
+  if (list.length && !list.includes(palettes[current])) select(palettes.indexOf(list[0]));
+  else renderRail();
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input:not([type=radio]):not([type=checkbox]), textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  else if (e.key === 's' || e.key === 'S') toggleShortlist();
+  else if (e.key === 'p' || e.key === 'P') copyPrompt();
+  else if (e.key === 'l' || e.key === 'L') setMode(other(mode));
+});
+
+function setMode(m, quiet = false) {
+  mode = m;
+  save(KEY_MODE, m);
+  document.documentElement.dataset.mode = m;
+  document.querySelectorAll('.modes button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === m));
+  if (!quiet) select(current);
+}
+document.querySelectorAll('.modes button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+const hashParts = () => location.hash.slice(1).split('/');
+const fromHash = () => palettes.findIndex((p) => p.id === hashParts()[0]);
+window.addEventListener('hashchange', () => {
+  const i = fromHash(), m = hashParts()[1] === 'light' ? 'light' : 'dark';
+  if (i < 0) return;
+  if (m !== mode) setMode(m, true);
+  select(i);
+});
+
+rebuild();
+if (fromHash() >= 0) mode = hashParts()[1] === 'light' ? 'light' : 'dark';
+setMode(mode, true);
+select(Math.max(0, fromHash()));
+</script>
+</body>
+</html>
