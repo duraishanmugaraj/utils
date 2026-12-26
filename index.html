@@ -179,8 +179,8 @@
         <a class="open" href="walmart-stock-inr/">Check your shares</a>
       </div>
       <div class="demo">
-        <output class="figure" id="wmt-value" for="wmt-shares" aria-live="polite">₹1,15,781</output>
-        <p class="given" id="wmt-given">At $124.71 a share and ₹92.84 a dollar, the 24 Dec 2026 close.</p>
+        <output class="figure" id="wmt-value" for="wmt-shares" aria-live="polite">₹1,12,886</output>
+        <p class="given" id="wmt-given">At $124.71 a share and ₹92.84 a dollar, the 24 Dec 2026 close, less a 2.50% conversion fee.</p>
         <div class="term-row"><label for="wmt-shares">Shares</label><output id="wmt-shares-out" for="wmt-shares">10 shares</output></div>
         <input id="wmt-shares" type="range" min="5" max="100" step="5" value="10" aria-valuetext="10 shares">
         <div class="ticks" aria-hidden="true"><span>5</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
@@ -275,7 +275,7 @@
   let wmtPrice = 124.71, wmtRate = 92.84;
   function updateWmt() {
     const n = Number(wmtShares.value), label = `${n} shares`;
-    document.getElementById('wmt-value').textContent = rupees.format(n * wmtPrice * wmtRate);
+    document.getElementById('wmt-value').textContent = rupees.format(n * wmtPrice * wmtRate * 0.975);
     document.getElementById('wmt-shares-out').textContent = label;
     wmtShares.setAttribute('aria-valuetext', label);
   }
@@ -287,7 +287,7 @@
       const q = Object.fromEntries(d.FormattedQuoteResult.FormattedQuote.map(x => [x.symbol, parseFloat(String(x.last).replace(/,/g, ''))]));
       if (!(q.WMT > 0 && q['INR='] > 0)) return;
       wmtPrice = q.WMT; wmtRate = q['INR='];
-      document.getElementById('wmt-given').textContent = `At $${wmtPrice.toFixed(2)} a share and ₹${wmtRate.toFixed(2)} a dollar, live from CNBC.`;
+      document.getElementById('wmt-given').textContent = `At $${wmtPrice.toFixed(2)} a share and ₹${wmtRate.toFixed(2)} a dollar, live from CNBC, less a 2.50% conversion fee.`;
       updateWmt();
     })
     .catch(() => {});

@@ -12,7 +12,7 @@ Small browser tools, each a single HTML page with no build step. Live at **https
 | [Home loan calculator](https://duraishanmugaraj.github.io/utils/home-loan-emi-calculator/) | Breaks down a Chennai house purchase: loan, registration duties, GST, MODT, upfront cash and EMIs from 5 to 20 years. |
 | [Savings calculators](https://duraishanmugaraj.github.io/utils/investment-calculator/) | SIP, goal (reverse SIP), lumpsum, SWP, FD, RD and FIRE calculators with sliders, charts, year-by-year tables and an optional yearly step-up. Works in Indian tax for 2026-27: equity STCG and LTCG, debt funds and FD/RD interest at your slab. |
 | [Budget planner](https://duraishanmugaraj.github.io/utils/budget-planner/) | Splits your monthly income into rent, expenses, travel and investments. Fill each line in rupees or as a percentage, the other fills itself, and every line totals up for the year. |
-| [Walmart shares in rupees](https://duraishanmugaraj.github.io/utils/walmart-stock-inr/) | Type how many WMT shares you hold and see their worth in rupees at the live Nasdaq price and USD to INR rate, with the day's change and the after-hours price. Uses CNBC's public quote feed, so no API key. |
+| [Walmart shares in rupees](https://duraishanmugaraj.github.io/utils/walmart-stock-inr/) | Type how many WMT shares you hold and see their worth in rupees at the live Nasdaq price and USD to INR rate, after a 2.50% conversion fee, with the day's change and the after-hours price. Uses CNBC's public quote feed, so no API key. |
 | [Palette picker](https://duraishanmugaraj.github.io/utils/palette-picker/) | Compares 27 dark and light colour palettes, shortlists favourites and copies a ready prompt for a coding agent. |
 
 ## Layout

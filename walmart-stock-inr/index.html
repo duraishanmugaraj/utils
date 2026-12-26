@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Walmart shares in rupees: what your WMT stock is worth today</title>
-<meta name="description" content="Enter how many Walmart (WMT) shares you hold and see what they are worth in Indian rupees at the live Nasdaq price and USD to INR rate. No sign-in, no API key.">
+<meta name="description" content="Enter how many Walmart (WMT) shares you hold and see what they are worth in Indian rupees at the live Nasdaq price and USD to INR rate, after a 2.50% conversion fee. No sign-in, no API key.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23001e60'/%3E%3Cg fill='%23ffc220'%3E%3Crect x='14.2' y='4' width='3.6' height='9' rx='1.8'/%3E%3Crect x='14.2' y='4' width='3.6' height='9' rx='1.8' transform='rotate(60 16 16)'/%3E%3Crect x='14.2' y='4' width='3.6' height='9' rx='1.8' transform='rotate(120 16 16)'/%3E%3Crect x='14.2' y='4' width='3.6' height='9' rx='1.8' transform='rotate(180 16 16)'/%3E%3Crect x='14.2' y='4' width='3.6' height='9' rx='1.8' transform='rotate(240 16 16)'/%3E%3Crect x='14.2' y='4' width='3.6' height='9' rx='1.8' transform='rotate(300 16 16)'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -110,7 +110,9 @@
         <div class="row"><dt>Price of one share</dt><dd id="price">…</dd><dd class="note" id="price-note">WMT on Nasdaq</dd></div>
         <div class="row"><dt id="holding-label">Your shares in dollars</dt><dd id="usd">…</dd></div>
         <div class="row"><dt>One dollar in rupees</dt><dd id="rate">…</dd><dd class="note" id="rate-note">USD to INR</dd></div>
-        <div class="row sum"><dt>Worth in rupees</dt><dd id="inr">…</dd></div>
+        <div class="row"><dt>Worth at the market rate</dt><dd id="gross">…</dd></div>
+        <div class="row"><dt>Currency conversion fee</dt><dd id="fee">…</dd><dd class="note" id="fee-note">2.50% of the rupee value</dd></div>
+        <div class="row sum"><dt>Worth after the fee</dt><dd id="inr">…</dd></div>
       </dl>
       <p class="ext" id="ext"></p>
     </section>
@@ -127,7 +129,7 @@
 
   <footer>
     <p>The share price and exchange rate come from CNBC's public quote feed. If it doesn't answer, the page uses TradingView (15 minutes delayed) and then the European Central Bank's daily rate. While a US session is running, the price refreshes every minute.</p>
-    <p>This is the market value before brokerage fees, currency conversion charges and tax. It is not investment advice.</p>
+    <p>The figures take off a 2.50% currency conversion fee but not brokerage fees or tax. It is not investment advice.</p>
   </footer>
 </div>
 
@@ -137,6 +139,7 @@
   const TV = symbol => `https://scanner.tradingview.com/symbol?symbol=${symbol}&fields=close,change_abs,change,last_bar_update_time&no_404=true`;
   const ECB = 'https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR';
   const STORE = 'wmt-inr-shares';
+  const FEE = 0.025;
 
   const $ = id => document.getElementById(id);
   const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
@@ -253,7 +256,7 @@
       if (!busy) $('words').textContent = '';
       return;
     }
-    const dollars = shares * quote.price, rupees = dollars * fx.rate, text = inr.format(rupees);
+    const dollars = shares * quote.price, gross = dollars * fx.rate, rupees = gross * (1 - FEE), text = inr.format(rupees);
     const total = $('total');
     total.removeAttribute('data-pending');
     total.textContent = text;
@@ -262,7 +265,7 @@
 
     const dayEl = $('day');
     if (shares && Number.isFinite(quote.change) && quote.change !== 0) {
-      const delta = shares * quote.change * fx.rate, up = delta > 0;
+      const delta = shares * quote.change * fx.rate * (1 - FEE), up = delta > 0;
       dayEl.dataset.dir = up ? 'up' : 'down';
       dayEl.textContent = `${up ? 'Up' : 'Down'} ${inr.format(Math.abs(delta))} on the day (${up ? '+' : '−'}${Math.abs(quote.pct).toFixed(2)}%)`;
     } else { dayEl.textContent = ''; delete dayEl.dataset.dir; }
@@ -274,11 +277,13 @@
     $('usd').textContent = usd.format(dollars);
     $('rate').textContent = inr2.format(fx.rate);
     $('rate-note').textContent = `Source: ${fx.source}.`;
+    $('gross').textContent = inr.format(gross);
+    $('fee').textContent = `−${inr.format(gross * FEE)}`;
     $('inr').textContent = text;
 
     const x = quote.ext;
     $('ext').textContent = x && shares && x.price !== quote.price
-      ? `${x.type === 'PRE_MKT' ? 'In pre-market trading' : 'In after-hours trading'} the share was ${usd.format(x.price)}, which would make your shares worth ${inr.format(shares * x.price * fx.rate)}.`
+      ? `${x.type === 'PRE_MKT' ? 'In pre-market trading' : 'In after-hours trading'} the share was ${usd.format(x.price)}, which would make your shares worth ${inr.format(shares * x.price * fx.rate * (1 - FEE))} after the fee.`
       : '';
   }
 
