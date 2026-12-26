@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>utils by Durai Shanmugaraj</title>
-<meta name="description" content="Small browser tools by Durai Shanmugaraj: a car EMI calculator, a Chennai home loan calculator, SIP, goal, SWP, FD, RD, lumpsum and FIRE calculators with Indian tax, and a colour palette picker.">
+<meta name="description" content="Small browser tools by Durai Shanmugaraj: a car EMI calculator, a Chennai home loan calculator, SIP, goal, SWP, FD, RD, lumpsum and FIRE calculators with Indian tax, a monthly budget planner, and a colour palette picker.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='16' height='32' fill='%230b6756'/%3E%3Crect x='16' width='16' height='32' fill='%23c9a961'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -58,6 +58,14 @@
   .inv { --bg: #070b16; --text: #e6ebf5; --muted: #8d9ab5; --border: #1f2a44; --accent: #8aa4ff; --on-accent: #070b16; --panel: #0c1222; }
   .inv .figure { font-weight: 400; letter-spacing: -.035em; }
   .inv .emi-line { margin: .35rem 0 0; font-weight: 500; color: var(--text); }
+
+  .bud { --bg: #040608; --text: #bdcce1; --muted: #737d8a; --border: #22262b; --accent: #456899; --on-accent: #fff; --panel: #0c0f12; }
+  .bud .figure { color: var(--text); font-size: clamp(2.4rem, 6vw, 4.2rem); }
+  .bud .figure small { display: block; margin-top: .5rem; font-size: 1rem; }
+  .bud input[type=range] { accent-color: #7b99c4; }
+  .bud .split { display: flex; gap: 2px; height: 1.6rem; margin: 1rem 0 1.25rem; border-radius: .35rem; overflow: hidden; border: 1px solid var(--border); }
+  .bud .split i { flex: 0 0 var(--w); background: var(--c); }
+  .bud .split i:last-child { flex: 1 1 auto; background: repeating-linear-gradient(135deg, #14171a 0 6px, #0c0f12 6px 12px); }
 
   .pal { --bg: #0c0b09; --text: #f2ead8; --muted: #a59c87; --border: #2a261d; --accent: #c9a961; --on-accent: #0c0b09; --raised: #1c1914;
     transition: background-color .6s var(--ease), color .6s var(--ease), border-color .6s var(--ease); }
@@ -143,6 +151,22 @@
       </div>
     </section>
 
+    <section class="tool bud" aria-labelledby="bud-title">
+      <div>
+        <h2 id="bud-title">Budget planner</h2>
+        <p>Enter your take-home pay, then fill rent, expenses, travel and investments in rupees or as a percentage. The other box fills itself and every line adds up to a yearly total.</p>
+        <a class="open" href="budget-planner/">Open planner</a>
+      </div>
+      <div class="demo">
+        <output class="figure" id="rent-year" for="rent" aria-live="polite">₹4,20,000 <small>rent a year</small></output>
+        <p class="emi-line" id="rent-share">35% of a ₹1,00,000 monthly income</p>
+        <div class="split" aria-hidden="true"><i id="rent-bar" style="--w:35%;--c:#7b99c4"></i><i style="--w:50%;--c:#456899"></i><i></i></div>
+        <div class="term-row"><label for="rent">Rent a month</label><output id="rent-out" for="rent">₹35,000</output></div>
+        <input id="rent" type="range" min="10000" max="50000" step="5000" value="35000" aria-valuetext="₹35,000">
+        <div class="ticks" aria-hidden="true"><span>₹10k</span><span>₹20k</span><span>₹30k</span><span>₹40k</span><span>₹50k</span></div>
+      </div>
+    </section>
+
     <section class="tool pal" id="pal" aria-labelledby="pal-title">
       <div>
         <h2 id="pal-title">Palette picker</h2>
@@ -212,6 +236,19 @@
   }
   sipYears.addEventListener('input', updateSip);
   updateSip();
+
+  // Sample only: rent against a ₹1,00,000 income with ₹50,000 of other spending, as in the planner.
+  const rent = document.getElementById('rent');
+  function updateRent() {
+    const v = Number(rent.value), label = rupees.format(v);
+    document.getElementById('rent-year').innerHTML = `${rupees.format(v * 12)} <small>rent a year</small>`;
+    document.getElementById('rent-share').textContent = `${v / 1000}% of a ₹1,00,000 monthly income`;
+    document.getElementById('rent-bar').style.setProperty('--w', `${v / 1000}%`);
+    document.getElementById('rent-out').textContent = label;
+    rent.setAttribute('aria-valuetext', label);
+  }
+  rent.addEventListener('input', updateRent);
+  updateRent();
 
   // A few of the picker's palettes, copied from palette-picker/index.html.
   const PALETTES = [

@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monthly budget planner: split your income by amount or percent</title>
+<meta name="description" content="Enter your monthly income, then fill rent, expenses, travel and investments as an amount or a percentage. The planner fills in the other value and shows what each adds up to over a year.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23040608'/%3E%3Crect x='5' y='12' width='9' height='8' fill='%237b99c4'/%3E%3Crect x='15' y='12' width='6' height='8' fill='%23456899'/%3E%3Crect x='22' y='12' width='5' height='8' fill='%23bdcce1'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,700&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --color-bg: #040608;
+    --color-surface: #0c0f12;
+    --color-raised: #14171a;
+    --color-border: #22262b;
+    --color-text: #bdcce1;
+    --color-text-muted: #737d8a;
+    --color-accent: #456899;
+    --color-on-accent: #ffffff;
+    /* Ink black 800: focus rings and small marks need more than the accent's 3.6:1 on the background. */
+    --color-accent-light: #7b99c4;
+    --display: "Bricolage Grotesque", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+    --sans: "Public Sans", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--color-bg); color: var(--color-text); font: 400 100%/1.55 var(--sans); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; }
+  a { color: var(--color-text); text-underline-offset: .2em; }
+  :focus-visible { outline: 2px solid var(--color-accent-light); outline-offset: 2px; }
+  .wrap { width: min(100% - 2.5rem, 60rem); margin-inline: auto; }
+
+  header.top { display: flex; justify-content: space-between; align-items: baseline; padding: 1.75rem 0 0; }
+  .mark { font-weight: 600; text-decoration: none; letter-spacing: -.02em; }
+  header.top a:not(.mark) { color: var(--color-text-muted); }
+  header.top a:not(.mark):hover { color: var(--color-text); }
+
+  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2.4rem, 6.5vw, 4rem); line-height: 1; letter-spacing: -.04em;
+    margin: clamp(2.5rem, 7vw, 4.5rem) 0 .75rem; }
+  .lede { margin: 0; max-width: 36rem; color: var(--color-text-muted); }
+
+  /* The income sentence is the entry point, so its field sits inside it at display size. */
+  .income { margin: clamp(2rem, 5vw, 3rem) 0 0; font-family: var(--display); font-size: clamp(1.35rem, 3.6vw, 2.1rem); line-height: 1.3; letter-spacing: -.02em; }
+  .income label { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1em .4em; }
+  .income .field { display: inline-flex; align-items: baseline; border-bottom: 2px solid var(--color-border); padding: 0 .1em; transition: border-color .15s; }
+  .income .field:focus-within { border-color: var(--color-accent-light); }
+  .income input { font: inherit; font-weight: 700; color: var(--color-text); background: none; border: 0; outline: 0; width: 6ch; padding: 0; font-variant-numeric: tabular-nums; }
+  .income input::placeholder { color: var(--color-text-muted); font-weight: 400; }
+  .income-year { margin: .5rem 0 0; color: var(--color-text-muted); min-height: 1.55em; }
+
+  .strip-wrap { margin: 2rem 0 0; position: relative; }
+  .strip { display: flex; gap: 2px; height: 3.25rem; border-radius: .5rem; overflow: hidden; background: var(--color-surface); border: 1px solid var(--color-border); }
+  .strip i { flex: 0 0 var(--w); background: var(--c); min-width: 0; transition: flex-basis .25s ease-out; }
+  .strip i.free { flex: 1 1 auto; background: repeating-linear-gradient(135deg, var(--color-raised) 0 6px, var(--color-surface) 6px 12px); }
+  .strip-empty { display: flex; align-items: center; padding: 0 1rem; color: var(--color-text-muted); font-size: .95rem; }
+  .marker { position: absolute; top: -.4rem; bottom: -.4rem; width: 2px; background: var(--color-text); left: var(--at); transform: translateX(-1px); }
+  .strip-note { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; margin: .6rem 0 0; font-size: .9rem; color: var(--color-text-muted); min-height: 1.4em; }
+  .strip-note strong { color: var(--color-text); font-weight: 600; }
+
+  .ledger { margin: 2.5rem 0 0; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: .75rem; }
+  .ledger-head, .row, .ledger-foot { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, .7fr) minmax(0, 1fr) 2rem; gap: .75rem; align-items: center; padding: .7rem 1rem; }
+  .ledger-head { font-size: .85rem; color: var(--color-text-muted); border-bottom: 1px solid var(--color-border); }
+  .ledger-head span:nth-child(2), .ledger-head span:nth-child(3), .ledger-head span:nth-child(4), .year { text-align: right; }
+  .row + .row { border-top: 1px solid var(--color-border); }
+  .name { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+  .swatch { flex: none; width: .8rem; height: .8rem; border-radius: 3px; background: var(--c); }
+  .name input { flex: 1; min-width: 0; font: inherit; font-weight: 500; color: var(--color-text); background: none; border: 1px solid transparent; border-radius: .35rem; padding: .35rem .4rem; margin-left: -.4rem; }
+  .name input::placeholder { color: var(--color-text-muted); font-weight: 400; }
+  .name input:hover { border-color: var(--color-border); }
+  .name input:focus { background: var(--color-raised); border-color: var(--color-accent-light); outline: 0; }
+  .num { display: flex; align-items: center; background: var(--color-raised); border: 1px solid var(--color-border); border-radius: .45rem; padding: 0 .6rem; }
+  .num:focus-within { border-color: var(--color-accent-light); box-shadow: 0 0 0 1px var(--color-accent-light); }
+  .num span { color: var(--color-text-muted); }
+  .num input { flex: 1; min-width: 0; width: 100%; font: inherit; color: var(--color-text); background: none; border: 0; outline: 0; padding: .5rem .3rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .num input::placeholder { color: var(--color-text-muted); }
+  /* A worked-out value reads quieter than one you typed. */
+  .num.derived { background: var(--color-surface); border-style: dashed; }
+  .year { font-variant-numeric: tabular-nums; font-weight: 500; }
+  .year:empty::before { content: "–"; color: var(--color-text-muted); }
+  .cap { display: none; }
+  .remove { justify-self: end; display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: .4rem; background: none; color: var(--color-text-muted); cursor: pointer; }
+  .remove:hover { background: var(--color-raised); color: var(--color-text); }
+  .remove svg { width: .9rem; height: .9rem; }
+  .ledger-foot { border-top: 1px solid var(--color-border); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ledger-foot span:nth-child(2), .ledger-foot span:nth-child(3) { text-align: right; padding-right: .9rem; }
+  .ledger-foot span:nth-child(4) { text-align: right; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0 0; }
+  button.primary, button.quiet { font: inherit; font-weight: 600; border-radius: .5rem; padding: .65rem 1.1rem; cursor: pointer; }
+  button.primary { background: var(--color-accent); color: var(--color-on-accent); border: 1px solid var(--color-accent); }
+  button.primary:hover { background: color-mix(in srgb, var(--color-accent) 85%, var(--color-text)); }
+  button.quiet { background: none; color: var(--color-text-muted); border: 1px solid var(--color-border); }
+  button.quiet:hover { color: var(--color-text); background: var(--color-raised); }
+
+  .summary { margin: 3.5rem 0 0; }
+  .summary h2 { font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 3.5vw, 2rem); letter-spacing: -.025em; margin: 0 0 1rem; }
+  .summary table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .summary th, .summary td { padding: .8rem 0 .8rem 1rem; border-bottom: 1px solid var(--color-border); text-align: right; font-weight: 400; }
+  .summary th:first-child { text-align: left; padding-left: 0; }
+  .summary thead th { font-size: .85rem; color: var(--color-text-muted); padding-top: 0; }
+  .summary td:last-child { font-family: var(--display); font-weight: 600; font-size: 1.25rem; letter-spacing: -.01em; }
+  .summary tr.total th, .summary tr.total td { border-top: 1px solid var(--color-text-muted); font-weight: 600; }
+  .summary tr.balance th, .summary tr.balance td { border-bottom: 0; font-weight: 600; }
+  .summary small { display: block; color: var(--color-text-muted); font-size: .85rem; font-weight: 400; }
+  .summary td.empty { text-align: left; color: var(--color-text-muted); padding-left: 0; font: inherit; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-top: 4rem; padding: 1.5rem 0 3rem; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: .9rem; }
+
+  @media (max-width: 44rem) {
+    .ledger-head { display: none; }
+    .row { grid-template-columns: minmax(0, 1fr) minmax(0, .75fr) 2rem; grid-template-areas: "name name remove" "amt pct pct" "year year year"; gap: .5rem .75rem; padding: 1rem; }
+    .row .name { grid-area: name; }
+    .row .remove { grid-area: remove; }
+    .row .amt { grid-area: amt; }
+    .row .pct { grid-area: pct; }
+    .row .year { grid-area: year; text-align: left; color: var(--color-text-muted); font-weight: 400; }
+    .row .year:not(:empty)::after { content: " a year"; }
+    .cap { display: block; font-size: .8rem; color: var(--color-text-muted); margin-bottom: .25rem; }
+    .ledger-foot { grid-template-columns: 1fr auto auto; }
+    .ledger-foot span:nth-child(3), .ledger-foot span:nth-child(5) { display: none; }
+    .ledger-foot span:nth-child(2) { padding-right: 0; }
+    .summary td:last-child { font-size: 1.05rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="../">utils</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <main>
+    <h1>Where your salary goes</h1>
+    <p class="lede">Type your monthly income, then fill each line in rupees or as a share of your income. The other box fills itself, and the yearly totals add up below.</p>
+
+    <p class="income">
+      <label for="income">I take home
+        <span class="field">₹<input id="income" type="text" inputmode="numeric" autocomplete="off" placeholder="amount" aria-describedby="income-year"></span>
+        a month</label>
+    </p>
+    <p class="income-year" id="income-year" aria-live="polite"></p>
+
+    <div class="strip-wrap" id="strip-wrap" aria-hidden="true">
+      <div class="strip" id="strip"></div>
+    </div>
+    <p class="strip-note" id="strip-note" aria-live="polite"></p>
+
+    <section class="ledger" aria-label="Monthly budget lines">
+      <div class="ledger-head" aria-hidden="true"><span>Line</span><span>₹ a month</span><span>% of income</span><span>₹ a year</span><span></span></div>
+      <div id="rows"></div>
+      <div class="ledger-foot"><span>Total</span><span id="tot-month">–</span><span id="tot-pct">–</span><span id="tot-year">–</span><span></span></div>
+    </section>
+    <div class="actions">
+      <button class="primary" type="button" id="add">Add a line</button>
+      <button class="quiet" type="button" id="clear">Clear amounts</button>
+    </div>
+
+    <section class="summary" aria-labelledby="sum-title">
+      <h2 id="sum-title">Your year</h2>
+      <table>
+        <thead><tr><th scope="col">Line</th><th scope="col">A month</th><th scope="col">A year</th></tr></thead>
+        <tbody id="summary"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <span>Nothing you type leaves this page or is saved.</span>
+    <a href="https://github.com/duraishanmugaraj/utils">Source on GitHub</a>
+  </footer>
+</div>
+
+<script>
+  'use strict';
+  const COLORS = ['#7b99c4', '#456899', '#bdcce1', '#5a7093', '#8e9fba', '#273b57', '#c7cfdd', '#38455b'];
+  const DEFAULT_LINES = ['Rent', 'Monthly expenses', 'Personal expenses', 'Travel', 'Short-term investment', 'Long-term investment'];
+  const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  const rupees = v => `₹${inr.format(v)}`;
+  const pctText = v => `${+v.toFixed(2)}%`;
+  const parse = s => { const t = String(s).replace(/[^\d.]/g, ''); return t === '' || isNaN(+t) ? null : +t; };
+  const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const $ = id => document.getElementById(id);
+
+  let nextId = 0;
+  // `source` is the box the person last typed in; the other box is worked out from it and the income.
+  const lines = DEFAULT_LINES.map(name => ({ id: nextId++, name, amt: null, pct: null, source: null }));
+  const incomeInput = $('income'), rowsEl = $('rows');
+  const income = () => parse(incomeInput.value);
+  const lineOf = row => lines.find(l => l.id === +row.dataset.id);
+  const nameOf = l => l.name.trim() || 'Unnamed line';
+
+  function derive(line) {
+    const inc = income();
+    if (line.source === 'pct') line.amt = line.pct == null || !inc ? null : Math.round(inc * line.pct / 100);
+    else if (line.source === 'amt') line.pct = line.amt == null || !inc ? null : line.amt / inc * 100;
+  }
+
+  function rowHtml(line, i) {
+    return `<div class="row" data-id="${line.id}" style="--c:${COLORS[i % COLORS.length]}">
+      <div class="name"><span class="swatch" aria-hidden="true"></span><input type="text" placeholder="Name this line" aria-label="Line name" data-f="name"></div>
+      <label class="amt"><span class="cap">₹ a month</span><span class="num"><span aria-hidden="true">₹</span><input type="text" inputmode="numeric" autocomplete="off" data-f="amt"></span></label>
+      <label class="pct"><span class="cap">% of income</span><span class="num"><input type="text" inputmode="decimal" autocomplete="off" data-f="pct"><span aria-hidden="true">%</span></span></label>
+      <span class="year" data-f="year"></span>
+      <button class="remove" type="button" data-f="remove"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    </div>`;
+  }
+
+  function renderRows() {
+    rowsEl.innerHTML = lines.map(rowHtml).join('');
+    lines.forEach(line => {
+      const row = rowsEl.querySelector(`[data-id="${line.id}"]`);
+      row.querySelector('[data-f=name]').value = line.name;
+      labelRow(row, line);
+      fill(row, line, null);
+    });
+  }
+
+  function labelRow(row, line) {
+    const n = nameOf(line);
+    row.querySelector('[data-f=amt]').setAttribute('aria-label', `${n}, rupees a month`);
+    row.querySelector('[data-f=pct]').setAttribute('aria-label', `${n}, percent of income`);
+    row.querySelector('[data-f=remove]').setAttribute('aria-label', `Remove ${n}`);
+  }
+
+  // Writes a line's values into its row, leaving alone the box being typed in.
+  function fill(row, line, skip) {
+    const amt = row.querySelector('[data-f=amt]'), pct = row.querySelector('[data-f=pct]');
+    if (skip !== 'amt') amt.value = line.amt == null ? '' : inr.format(line.amt);
+    if (skip !== 'pct') pct.value = line.pct == null ? '' : +line.pct.toFixed(2);
+    amt.parentElement.classList.toggle('derived', line.source === 'pct' && line.amt != null);
+    pct.parentElement.classList.toggle('derived', line.source === 'amt' && line.pct != null);
+    row.querySelector('[data-f=year]').textContent = line.amt == null ? '' : rupees(line.amt * 12);
+  }
+
+  function update() {
+    const inc = income();
+    const total = lines.reduce((s, l) => s + (l.amt || 0), 0);
+    const filled = lines.some(l => l.amt != null);
+    const left = inc ? inc - total : null;
+    $('income-year').textContent = inc ? `That is ${rupees(inc * 12)} a year.` : '';
+
+    $('tot-month').textContent = filled ? rupees(total) : '–';
+    $('tot-pct').textContent = filled && inc ? pctText(total / inc * 100) : '–';
+    $('tot-year').textContent = filled ? rupees(total * 12) : '–';
+
+    // The strip is scaled to whichever is larger, income or plan, so overspending runs past the income marker.
+    const strip = $('strip'), wrap = $('strip-wrap'), note = $('strip-note');
+    wrap.querySelector('.marker')?.remove();
+    if (!inc) {
+      strip.innerHTML = '<span class="strip-empty">Your split shows here once you enter your income.</span>';
+      note.textContent = '';
+    } else {
+      const scale = Math.max(inc, total);
+      strip.innerHTML = lines.map((l, i) => l.amt ? `<i style="--w:${l.amt / scale * 100}%;--c:${COLORS[i % COLORS.length]}" title="${esc(nameOf(l))}: ${rupees(l.amt)}"></i>` : '').join('')
+        + (left > 0 ? `<i class="free" title="Not planned: ${rupees(left)}"></i>` : '');
+      if (left < 0) {
+        const m = document.createElement('span');
+        m.className = 'marker';
+        m.style.setProperty('--at', `${inc / scale * 100}%`);
+        wrap.append(m);
+      }
+      note.innerHTML = left >= 0
+        ? `<span>Planned <strong>${rupees(total)}</strong> of ${rupees(inc)}</span><span><strong>${rupees(left)}</strong> not planned yet</span>`
+        : `<span>Planned <strong>${rupees(total)}</strong>, past the line that marks your income</span><span><strong>${rupees(-left)}</strong> over your income</span>`;
+    }
+
+    const body = $('summary');
+    if (!inc && !filled) {
+      body.innerHTML = '<tr><td class="empty" colspan="3">Enter your income and a few lines to see your year.</td></tr>';
+      return;
+    }
+    const share = v => inc ? `<small>${pctText(v / inc * 100)} of income</small>` : '';
+    const tr = (cls, name, v, sub = '') => `<tr${cls ? ` class="${cls}"` : ''}><th scope="row">${name}${sub}</th><td>${rupees(v)}</td><td>${rupees(v * 12)}</td></tr>`;
+    let html = inc ? tr('', 'Income', inc) : '';
+    lines.forEach(l => { if (l.amt != null) html += tr('', esc(nameOf(l)), l.amt, share(l.amt)); });
+    if (filled) html += tr('total', 'Total planned', total, share(total));
+    if (inc && filled) html += tr('balance', left >= 0 ? 'Left over' : 'Over your income by', Math.abs(left));
+    body.innerHTML = html;
+  }
+
+  rowsEl.addEventListener('input', e => {
+    const f = e.target.dataset.f, row = e.target.closest('.row');
+    if (!row) return;
+    const line = lineOf(row);
+    if (f === 'name') labelRow(row, Object.assign(line, { name: e.target.value }));
+    else if (f === 'amt' || f === 'pct') {
+      line[f] = parse(e.target.value);
+      line.source = line[f] == null ? null : f;
+      if (line.source) derive(line); else { line.amt = null; line.pct = null; }
+      fill(row, line, f);
+    }
+    update();
+  });
+  rowsEl.addEventListener('focusout', e => {
+    const row = e.target.closest('.row');
+    if (row && (e.target.dataset.f === 'amt' || e.target.dataset.f === 'pct')) fill(row, lineOf(row), null);
+  });
+  rowsEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-f=remove]');
+    if (!btn) return;
+    const idx = lines.indexOf(lineOf(btn.closest('.row')));
+    lines.splice(idx, 1);
+    renderRows();
+    update();
+    (rowsEl.querySelectorAll('.row')[Math.min(idx, lines.length - 1)]?.querySelector('[data-f=remove]') || $('add')).focus();
+  });
+
+  incomeInput.addEventListener('input', () => {
+    sizeIncome();
+    lines.forEach(line => {
+      if (line.source == null) return;
+      derive(line);
+      fill(rowsEl.querySelector(`[data-id="${line.id}"]`), line, null);
+    });
+    update();
+  });
+  const sizeIncome = () => { incomeInput.style.width = `${Math.max(6, incomeInput.value.length + .5)}ch`; };
+  incomeInput.addEventListener('blur', () => { const v = income(); incomeInput.value = v == null ? '' : inr.format(v); sizeIncome(); });
+
+  $('add').addEventListener('click', () => {
+    lines.push({ id: nextId++, name: '', amt: null, pct: null, source: null });
+    renderRows();
+    update();
+    rowsEl.lastElementChild.querySelector('[data-f=name]').focus();
+  });
+  $('clear').addEventListener('click', () => {
+    incomeInput.value = '';
+    sizeIncome();
+    lines.forEach(l => { l.amt = null; l.pct = null; l.source = null; });
+    renderRows();
+    update();
+    incomeInput.focus();
+  });
+
+  renderRows();
+  update();
+</script>
+</body>
+</html>
