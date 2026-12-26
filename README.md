@@ -14,10 +14,10 @@ Small browser tools, each a single HTML page with no build step. Live at **https
 ## Layout
 
 ```text
-index.html                  landing page linking every tool
-car-emi-calculator/         one folder per tool, each with its own index.html
+index.html                    landing page linking every tool
+car-emi-calculator/           one folder per tool, each with its own index.html
 palette-picker/
-.github/assets/banner.svg   the banner above
+.github/assets/banner.svg     the banner above
 .github/workflows/static.yml  deploys the whole repo to GitHub Pages on push to main
 ```
 
