@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" font-family="ui-sans-serif,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,Helvetica,Arial,sans-serif" role="img" aria-labelledby="t d">
+<title id="t">utils by Durai Shanmugaraj</title>
+<desc id="d">Two small browser tools: a car EMI calculator and a colour palette picker.</desc>
+<style>@keyframes bg{0.00%,20.00%{fill:#0c0b09} 25.00%,45.00%{fill:#08090a} 50.00%,70.00%{fill:#121212} 75.00%,95.00%{fill:#06110d} 100%{fill:#0c0b09}} .bg{fill:#0c0b09;animation:bg 16s infinite ease-in-out}
+@keyframes surface{0.00%,20.00%{fill:#14120e} 25.00%,45.00%{fill:#0f1011} 50.00%,70.00%{fill:#1f1f1f} 75.00%,95.00%{fill:#0b1914} 100%{fill:#14120e}} .surface{fill:#14120e;animation:surface 16s infinite ease-in-out}
+@keyframes raised{0.00%,20.00%{fill:#1c1914} 25.00%,45.00%{fill:#1c1c1f} 50.00%,70.00%{fill:#2a2a2a} 75.00%,95.00%{fill:#11231c} 100%{fill:#1c1914}} .raised{fill:#1c1914;animation:raised 16s infinite ease-in-out}
+@keyframes border{0.00%,20.00%{fill:#2a261d} 25.00%,45.00%{fill:#23252a} 50.00%,70.00%{fill:#292929} 75.00%,95.00%{fill:#1e362b} 100%{fill:#2a261d}} .border{fill:#2a261d;animation:border 16s infinite ease-in-out}
+@keyframes muted{0.00%,20.00%{fill:#a59c87} 25.00%,45.00%{fill:#8a8f98} 50.00%,70.00%{fill:#b3b3b3} 75.00%,95.00%{fill:#8fa89a} 100%{fill:#a59c87}} .muted{fill:#a59c87;animation:muted 16s infinite ease-in-out}
+@keyframes text{0.00%,20.00%{fill:#f2ead8} 25.00%,45.00%{fill:#f7f8f8} 50.00%,70.00%{fill:#ffffff} 75.00%,95.00%{fill:#e8efe9} 100%{fill:#f2ead8}} .text{fill:#f2ead8;animation:text 16s infinite ease-in-out}
+@keyframes accent{0.00%,20.00%{fill:#c9a961} 25.00%,45.00%{fill:#5e6ad2} 50.00%,70.00%{fill:#1ed760} 75.00%,95.00%{fill:#c8a96a} 100%{fill:#c9a961}} .accent{fill:#c9a961;animation:accent 16s infinite ease-in-out}
+@keyframes edge{0.00%,20.00%{stroke:#2a261d} 25.00%,45.00%{stroke:#23252a} 50.00%,70.00%{stroke:#292929} 75.00%,95.00%{stroke:#1e362b} 100%{stroke:#2a261d}} .edge{stroke:#2a261d;animation:edge 16s infinite ease-in-out}
+@keyframes thumb{0%,17%{transform:translateX(-436.0px)} 20%,37%{transform:translateX(-327.0px)} 40%,57%{transform:translateX(-218.0px)} 60%,77%{transform:translateX(-109.0px)} 80%,97%{transform:translateX(0.0px)} 100%{transform:translateX(0px)}} .thumb{animation:thumb 15s infinite cubic-bezier(.2,.7,.2,1)}
+@keyframes fill{0%,17%{transform:scaleX(0.000)} 20%,37%{transform:scaleX(0.250)} 40%,57%{transform:scaleX(0.500)} 60%,77%{transform:scaleX(0.750)} 80%,97%{transform:scaleX(1.000)} 100%{transform:scaleX(1)}} .fill{transform-box:fill-box;transform-origin:left center;animation:fill 15s infinite cubic-bezier(.2,.7,.2,1)}
+@keyframes y1{0%{opacity:0} 1%,17%{opacity:1} 19%,100%{opacity:0}} .y1{opacity:0;animation:y1 15s infinite}
+@keyframes y2{0%,19.99%{opacity:0} 21.00%,37.00%{opacity:1} 39.00%,100%{opacity:0}} .y2{opacity:0;animation:y2 15s infinite}
+@keyframes y3{0%,39.99%{opacity:0} 41.00%,57.00%{opacity:1} 59.00%,100%{opacity:0}} .y3{opacity:0;animation:y3 15s infinite}
+@keyframes y4{0%,59.99%{opacity:0} 61.00%,77.00%{opacity:1} 79.00%,100%{opacity:0}} .y4{opacity:0;animation:y4 15s infinite}
+@keyframes y5{0%,79.99%{opacity:0} 81.00%,97.00%{opacity:1} 99.00%,100%{opacity:0}} .y5{opacity:1;animation:y5 15s infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+<defs><clipPath id="bandclip"><rect x="664" y="208" width="536" height="124" rx="14"/></clipPath></defs>
+<rect width="1280" height="400" rx="24" fill="#e8eaed"/>
+<text x="48" y="62" font-size="28" font-weight="800" letter-spacing="-1" fill="#1d2126">utils</text>
+<text x="1232" y="62" font-size="16" fill="#565e68" text-anchor="end">small browser tools by Durai Shanmugaraj</text>
+<rect x="48" y="92" width="560" height="276" rx="20" fill="#f4f7f4" stroke="#d3dfd9"/>
+<text x="80" y="152" font-size="40" font-weight="800" letter-spacing="-1.6" fill="#193530">Car EMI</text>
+<rect x="80" y="180" width="496" height="160" rx="14" fill="#ffffff" stroke="#d3dfd9"/>
+<text class="y1" x="104" y="248" font-size="54" font-weight="800" letter-spacing="-2" fill="#0b6756">₹86,777<tspan font-size="17" font-weight="500" letter-spacing="0" fill="#3f5c55" dx="8">a month for 1 year</tspan></text><text class="y2" x="104" y="248" font-size="54" font-weight="800" letter-spacing="-2" fill="#0b6756">₹45,225<tspan font-size="17" font-weight="500" letter-spacing="0" fill="#3f5c55" dx="8">a month for 2 years</tspan></text><text class="y3" x="104" y="248" font-size="54" font-weight="800" letter-spacing="-2" fill="#0b6756">₹31,407<tspan font-size="17" font-weight="500" letter-spacing="0" fill="#3f5c55" dx="8">a month for 3 years</tspan></text><text class="y4" x="104" y="248" font-size="54" font-weight="800" letter-spacing="-2" fill="#0b6756">₹24,523<tspan font-size="17" font-weight="500" letter-spacing="0" fill="#3f5c55" dx="8">a month for 4 years</tspan></text><text class="y5" x="104" y="248" font-size="54" font-weight="800" letter-spacing="-2" fill="#0b6756">₹20,412<tspan font-size="17" font-weight="500" letter-spacing="0" fill="#3f5c55" dx="8">a month for 5 years</tspan></text>
+<text x="104" y="278" font-size="14" fill="#3f5c55">₹9,94,921 at 8.5%</text>
+<rect x="104" y="294" width="436" height="6" rx="3" fill="#d3dfd9"/>
+<rect class="fill" x="104" y="294" width="436" height="6" rx="3" fill="#0b6756"/>
+<g class="thumb"><circle cx="540" cy="297" r="10" fill="#0b6756" stroke="#ffffff" stroke-width="3"/></g>
+<text x="104.0" y="324" font-size="13" fill="#3f5c55" text-anchor="middle">1</text><text x="213.0" y="324" font-size="13" fill="#3f5c55" text-anchor="middle">2</text><text x="322.0" y="324" font-size="13" fill="#3f5c55" text-anchor="middle">3</text><text x="431.0" y="324" font-size="13" fill="#3f5c55" text-anchor="middle">4</text><text x="540.0" y="324" font-size="13" fill="#3f5c55" text-anchor="middle">5</text>
+<rect class="bg edge" x="632" y="92" width="600" height="276" rx="20" stroke-width="1"/>
+<text class="text" x="664" y="164" font-family="Didot,&quot;Bodoni 72&quot;,&quot;Bodoni MT&quot;,&quot;Playfair Display&quot;,Georgia,serif" font-size="54" letter-spacing="-1">Palettes</text>
+<text class="muted" x="1200" y="164" font-size="15" text-anchor="end">27 dark and light sets</text>
+<g clip-path="url(#bandclip)"><rect class="bg" x="664.0" y="208" width="182.8" height="124"/><rect class="surface" x="846.2" y="208" width="86.4" height="124"/><rect class="raised" x="932.0" y="208" width="54.2" height="124"/><rect class="border" x="985.6" y="208" width="32.8" height="124"/><rect class="muted" x="1017.8" y="208" width="64.9" height="124"/><rect class="text" x="1082.1" y="208" width="64.9" height="124"/><rect class="accent" x="1146.4" y="208" width="54.2" height="124"/></g>
+<rect class="edge" x="664" y="208" width="536" height="124" rx="14" fill="none"/>
+</svg>
