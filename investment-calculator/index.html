@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SIP, goal, SWP, FD, RD, lumpsum and FIRE calculators with Indian tax</title>
-<meta name="description" content="Seven savings calculators for India with tax worked in: SIP and SWP with an optional one-time lump sum, a reverse goal calculator, fixed deposits with monthly or maturity payout, recurring deposits, lumpsum growth and a FIRE retirement planner.">
+<meta name="description" content="Seven savings calculators for India with tax worked in: SIP and SWP with an optional yearly step-up or one-time lump sum, a reverse goal calculator, fixed deposits with monthly or maturity payout, recurring deposits, lumpsum growth and a FIRE retirement planner.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b16'/%3E%3Cpath d='M6 24 13 16l5 4 8-11' fill='none' stroke='%238aa4ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -172,7 +172,7 @@
 
   <section class="intro">
     <h1>What your savings turn into</h1>
-    <p>Seven calculators for Indian savers, with income tax for the 2026-27 tax year worked in: capital gains on equity and debt funds, and slab-rate tax on FD and RD interest. Drag any slider or type a number, and every figure, chart and table on the page updates.</p>
+    <p>Seven calculators for Indian savers, with income tax for the 2026-27 tax year worked in: capital gains on equity and debt funds, and slab-rate tax on FD and RD interest. SIP, goal, SWP, RD and FIRE can step up the monthly amount every year. Drag any slider or type a number, and every figure, chart and table on the page updates.</p>
   </section>
 
   <nav class="tabs" role="tablist" aria-label="Calculators" id="tabs"></nav>
@@ -271,10 +271,16 @@ function sellAll(lots, i, M) {
   return { value, cost, st, lt };
 }
 
+// Optional yearly step-up: month m's amount is the starting amount times (1 + step-up) for each full year gone by.
+const grow = (s, m) => s.stepOn ? (1 + s.stepUp / 100) ** Math.floor(m / 12) : 1;
+const paidFactor = (s, n) => { let f = 0; for (let j = 0; j < n; j++) f += grow(s, j); return f; };
+const fvFactor = (s, i, n) => { let f = 0; for (let j = 0; j < n; j++) f += grow(s, j) * (1 + i) ** (n - j); return f; };
+const stepText = s => s.stepOn ? `, rising ${pct(s.stepUp)} a year` : '';
+
 // Month-by-month SIP with an optional one-time sum. Instalments go in at the start of each month.
 function sipLots(s, monthly) {
   const lots = [], n = s.years * 12, lumpAt = s.lumpOn ? s.lumpYear * 12 : -1;
-  for (let m = 0; m < n; m++) { if (m === lumpAt) lots.push([m, s.lump]); lots.push([m, monthly]); }
+  for (let m = 0; m < n; m++) { if (m === lumpAt) lots.push([m, s.lump]); lots.push([m, monthly * grow(s, m)]); }
   return lots;
 }
 function sip(s) {
@@ -288,14 +294,15 @@ function sip(s) {
   const r = sellAll(lots, i, n), t = taxOn(s, r.st, r.lt), inv = r.cost, bal = r.value, gain = bal - inv, net = bal - t.total;
   return {
     label: `In hand after tax, selling after ${yrs(s.years)}`, big: rs(net),
-    sub: `Worth ${rs(bal)} before ${rs(t.total)} of tax. You put in ${rs(inv)}${s.lumpOn ? `, including the ${rs(s.lump)} lump sum` : ''}, and returns add ${rs(gain)}, so your money grows ${(bal / inv).toFixed(2)} times.`,
-    stats: [['Total invested', rs(inv)], ['Value before tax', rs(bal)], ['Capital gains tax', rs(t.total)], ['In hand after tax', rs(net)]],
+    sub: `Worth ${rs(bal)} before ${rs(t.total)} of tax. You put in ${rs(inv)}${s.stepOn ? `, starting at ${rs(s.monthly)} a month and reaching ${rs(s.monthly * grow(s, n - 1))} in the last year` : ''}${s.lumpOn ? `, including the ${rs(s.lump)} lump sum` : ''}, and returns add ${rs(gain)}, so your money grows ${(bal / inv).toFixed(2)} times.`,
+    stats: [['Total invested', rs(inv)], ['Value before tax', rs(bal)], ['Capital gains tax', rs(t.total)], ['In hand after tax', rs(net)], ...(s.stepOn ? [['Monthly SIP in the last year', rs(s.monthly * grow(s, n - 1))]] : [])],
     split: [['Invested', inv, C.invested], ['Returns after tax', gain - t.total, C.value], ['Tax', t.total, C.out]],
     tax: { title: `Tax if you sell everything after ${yrs(s.years)}`, note: s.fund === 'debt' ? 'Debt fund gains are added to your income.' : `The last 12 instalments are under a year old, so their gains are short-term.`, rows: taxRows(t, s) },
     chart: { xName: 'Year', x, series: [{ name: 'Value', data: value, color: C.value, area: true }, { name: 'Invested', data: invested, color: C.invested, area: true }, { name: 'After tax', data: kept, color: C.out }] },
     table: { head: ['Year', 'Invested', 'Returns', 'Value', 'Tax if sold', 'In hand'], rows },
     notes: [
       'Returns compound monthly at the yearly rate divided by 12, and each instalment is invested at the start of the month. Most fund-house SIP calculators work this way.',
+      s.stepOn ? `The SIP goes up ${pct(s.stepUp)} at the start of each year, like a step-up or top-up SIP set to rise with your salary.` : 'Turn on the step-up to raise the SIP by a fixed percentage every year, as many fund houses allow.',
       ...equityNotes(s),
       s.fund === 'debt' ? 'Mutual fund returns move with the market. This assumes one steady rate.' : 'Selling in stages across financial years uses the ₹1.25 lakh exemption each year and cuts the tax. Returns move with the market; this assumes one steady rate.',
     ],
@@ -306,9 +313,9 @@ function sip(s) {
 function goal(s) {
   const i = s.rate / 1200, n = s.years * 12, f = ((1 + i) ** n - 1) / i * (1 + i), lf = (1 + s.rate / 100) ** s.years;
   const solve = (net, guess) => { let lo = 0, hi = guess * 1.5; while (net(hi) < s.target) hi *= 2; for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (net(mid) >= s.target) hi = mid; else lo = mid; } return hi; };
-  const lotsFor = (P, yrsN) => Array.from({ length: yrsN * 12 }, (_, m) => [m, P]);
+  const lotsFor = (P, yrsN) => Array.from({ length: yrsN * 12 }, (_, m) => [m, P * grow(s, m)]);
   const sipFor = (y, afterTax) => {
-    const ff = ((1 + i) ** (y * 12) - 1) / i * (1 + i), gross = s.target / ff;
+    const gross = s.target / fvFactor(s, i, y * 12);
     if (!afterTax) return gross;
     return solve(P => { const r = sellAll(lotsFor(P, y), i, y * 12); return r.value - taxOn(s, r.st, r.lt).total; }, gross);
   };
@@ -324,24 +331,25 @@ function goal(s) {
     x.push(y); invested.push(r.cost); value.push(r.value); kept.push(r.value - t.total);
     rows.push([yrs(y), rs(r.cost), rs(r.value), rs(t.total), rs(r.value - t.total)]);
   }
-  const end = sellAll(lots, i, n), t = taxOn(s, end.st, end.lt), inv = P * n;
+  const end = sellAll(lots, i, n), t = taxOn(s, end.st, end.lt), inv = end.cost;
   const goalText = `${compact(s.target)}${s.afterTax ? ' in hand after tax' : ''}`;
   return {
-    label: `Monthly SIP to reach ${goalText} in ${yrs(s.years)}`, big: `${rs(P)}<small> a month</small>`,
-    sub: `You invest ${rs(inv)} in all and ${pct(s.rate)} returns add ${rs(end.value - inv)}. ${s.afterTax ? `It grows to ${rs(end.value)}, and ${rs(t.total)} of tax leaves ${rs(s.target)}.` : `Selling it all then costs ${rs(t.total)} in tax, leaving ${rs(end.value - t.total)}.`}`,
-    stats: [['Monthly SIP', rs(P)], ['Total invested', rs(inv)], ['Or invest once today', rs(lump)], [s.afterTax ? `SIP for ${compact(s.target)} before tax` : `SIP for ${compact(s.target)} after tax`, `${rs(other)} a month`]],
+    label: `${s.stepOn ? `Starting SIP, rising ${pct(s.stepUp)} a year,` : 'Monthly SIP'} to reach ${goalText} in ${yrs(s.years)}`, big: `${rs(P)}<small> a month</small>`,
+    sub: `You invest ${rs(inv)} in all${s.stepOn ? `, up to ${rs(P * grow(s, n - 1))} a month in the last year,` : ''} and ${pct(s.rate)} returns add ${rs(end.value - inv)}. ${s.afterTax ? `It grows to ${rs(end.value)}, and ${rs(t.total)} of tax leaves ${rs(s.target)}.` : `Selling it all then costs ${rs(t.total)} in tax, leaving ${rs(end.value - t.total)}.`}`,
+    stats: [[s.stepOn ? 'Starting SIP' : 'Monthly SIP', rs(P)], ['Total invested', rs(inv)], ['Or invest once today', rs(lump)], [s.afterTax ? `SIP for ${compact(s.target)} before tax` : `SIP for ${compact(s.target)} after tax`, `${rs(other)} a month`]],
     split: [['Invested', inv, C.invested], ['Returns after tax', end.value - inv - t.total, C.value], ['Tax', t.total, C.out]],
     tax: { title: `Tax when you sell after ${yrs(s.years)}`, note: `With ${rs(P)} a month.`, rows: taxRows(t, s) },
     chart: { xName: 'Year', x, series: [{ name: 'Value', data: value, color: C.value, area: true }, { name: 'Invested', data: invested, color: C.invested, area: true }, { name: 'After tax', data: kept, color: C.out }], marker: { i: s.years, value: s.target, name: 'Goal' } },
     tenures: {
       title: 'Other time frames', note: `What it takes to reach ${compact(s.target)} at ${pct(s.rate)}. Pick a row to use that time frame.`,
-      head: ['Time frame', 'Monthly SIP', 'You invest', 'SIP for it after tax', 'Or once today'],
-      rows: [3, 5, 7, 10, 12, 15, 20, 25].map(y => { const g = sipFor(y, false); return [y, rs(g), rs(g * y * 12), rs(sipFor(y, true)), rs(lumpFor(y, s.afterTax))]; }),
+      head: ['Time frame', s.stepOn ? 'Starting SIP' : 'Monthly SIP', 'You invest', 'SIP for it after tax', 'Or once today'],
+      rows: [3, 5, 7, 10, 12, 15, 20, 25].map(y => { const g = sipFor(y, false); return [y, rs(g), rs(g * paidFactor(s, y * 12)), rs(sipFor(y, true)), rs(lumpFor(y, s.afterTax))]; }),
     },
     table: { head: ['Year', 'Invested', 'Value', 'Tax if sold', 'In hand'], rows },
     notes: [
       `The monthly figure solves the SIP formula backwards: each instalment goes in at the start of the month and compounds monthly at ${pct(s.rate)} a year divided by 12. The one-time figure compounds yearly, like the Lumpsum tab.`,
       'Turn on “Reach this after tax” when the target is what you want to keep after selling.',
+      s.stepOn ? `With the step-up on, the SIP starts lower and goes up ${pct(s.stepUp)} at the start of each year.` : 'Turn on the step-up to start with a smaller SIP that rises every year.',
       ...equityNotes(s),
     ],
   };
@@ -394,9 +402,9 @@ function swpRun(s, w) {
       else { const t = Math.min(s.one, bal); bal -= t; out += t; yearOut += t; sell(t, m); }
     }
     bal *= 1 + i; nav *= 1 + i;
-    const t = Math.min(w, bal);
+    const wm = w * grow(s, m), t = Math.min(wm, bal);
     bal -= t; out += t; yearOut += t; sell(t, m + 1);
-    if (ranOut === null && t < w - 0.5) ranOut = m;
+    if (ranOut === null && t < wm - 0.5) ranOut = m;
     if ((m + 1) % 12 === 0) {
       const y = (m + 1) / 12, tx = taxOn(s, st, lt);
       total = addTax(total, tx);
@@ -417,14 +425,15 @@ function swp(s) {
     label: `Balance left after ${yrs(s.years)}`, big: rs(r.bal),
     sub: `You withdraw ${rs(r.out)} in total from ${rs(r.inv)} invested${s.oneOn ? (s.oneType === 'add' ? `, including the extra ${rs(s.one)}` : `, including the one-time ${rs(s.one)}`) : ''}. Tax on those withdrawals comes to ${rs(tax)}, so you keep ${rs(r.out - tax)}.`,
     status: r.ranOut === null
-      ? ['success', `Your money lasts the full ${yrs(s.years)}. You could withdraw up to ${rs(safe)} a month and still make it.`]
-      : ['danger', `The money runs out in ${when}. Withdraw ${rs(safe)} a month or less to make it last ${yrs(s.years)}.`],
-    stats: [['Total withdrawn', rs(r.out)], ['Tax on withdrawals', rs(tax)], ['In hand after tax', rs(r.out - tax)], ['Final balance', rs(r.bal)], [`Most you can take for ${yrs(s.years)}`, `${rs(safe)} a month`]],
+      ? ['success', `Your money lasts the full ${yrs(s.years)}. You could ${s.stepOn ? 'start at' : 'withdraw'} up to ${rs(safe)} a month${stepText(s)} and still make it.`]
+      : ['danger', `The money runs out in ${when}. ${s.stepOn ? 'Start at' : 'Withdraw'} ${rs(safe)} a month or less${stepText(s)} to make it last ${yrs(s.years)}.`],
+    stats: [['Total withdrawn', rs(r.out)], ['Tax on withdrawals', rs(tax)], ['In hand after tax', rs(r.out - tax)], ['Final balance', rs(r.bal)], [s.stepOn ? `Highest starting amount for ${yrs(s.years)}` : `Most you can take for ${yrs(s.years)}`, `${rs(safe)} a month`], ...(s.stepOn ? [['Withdrawal in the last year', `${rs(s.withdrawal * grow(s, s.years * 12 - 1))} a month`]] : [])],
     tax: { title: `Tax over ${yrs(s.years)} of withdrawals`, note: s.fund === 'debt' ? 'Only the gain in each withdrawal is taxed, at your slab rate.' : 'Only the gain in each withdrawal is taxed. The ₹1.25 lakh long-term exemption applies once a year, so it adds up over the years.', rows: taxRows(r.tax, s) },
     chart: { xName: 'Year', x: r.x, series: [{ name: 'Balance', data: r.balance, color: C.value, area: true }, { name: 'Withdrawn so far', data: r.withdrawn, color: C.out }] },
     table: { head: ['Year', 'Withdrawn', 'Gains in it', 'Tax', 'In hand', 'Balance'], rows: r.rows },
     notes: [
       'Each month the balance earns the yearly rate divided by 12, and then the withdrawal comes out. Withdrawals sell your oldest units first, as the tax rules require, and only the gain in each one is taxed.',
+      s.stepOn ? `The withdrawal goes up ${pct(s.stepUp)} at the start of each year so it keeps pace with rising costs.` : 'Turn on the step-up to raise the withdrawal every year, for example in line with inflation.',
       s.oneOn ? `The one-time ${s.oneType === 'add' ? 'investment' : 'withdrawal'} happens at the start of ${s.oneYear ? `year ${s.oneYear + 1}` : 'the first month'}.` : 'Turn on the one-time amount to add money, or to take out a big sum for something like a wedding or a car, in a chosen year.',
       ...equityNotes(s),
       'Each plan year is treated as one financial year for tax. Tax on whatever is left at the end is only due when you sell it.',
@@ -480,12 +489,12 @@ function fd(s) {
   };
 }
 
-const rdValue = (r, rate, months) => { let v = 0; for (let k = 1; k <= months; k++) v += r * (1 + rate / 400) ** (k / 3); return v; };
+const rdValue = (s, rate, months) => { let v = 0; for (let j = 0; j < months; j++) v += s.monthly * grow(s, j) * (1 + rate / 400) ** ((months - j) / 3); return v; };
 function rd(s) {
   const tr = slabRate(s), x = [0], deposited = [0], value = [0], kept = [0], rows = [];
   let tds = 0;
   for (let y = 1; y <= s.years; y++) {
-    const v = rdValue(s.monthly, s.rate, y * 12), d = s.monthly * 12 * y, yi = v - value[y - 1] - s.monthly * 12;
+    const v = rdValue(s, s.rate, y * 12), d = s.monthly * paidFactor(s, y * 12), yi = v - value[y - 1] - (d - deposited[y - 1]);
     if (yi > TAX.tdsLimit) tds += yi * TAX.tds;
     x.push(y); deposited.push(d); value.push(v); kept.push(d + (v - d) * (1 - tr));
     rows.push([yrs(y), rs(d), rs(yi), rs(yi * tr), rs(v)]);
@@ -493,20 +502,21 @@ function rd(s) {
   const v = value.at(-1), d = deposited.at(-1), interest = v - d, tax = interest * tr;
   return {
     label: `Yours after tax, after ${yrs(s.years)}`, big: rs(v - tax),
-    sub: `You deposit ${rs(s.monthly)} a month, ${rs(d)} in all. The bank’s maturity value is ${rs(v)}, and tax at your ${s.slab}% slab takes ${rs(tax)} of the ${rs(interest)} interest.`,
+    sub: `You deposit ${rs(s.monthly)} a month${s.stepOn ? `, rising to ${rs(s.monthly * grow(s, s.years * 12 - 1))} in the last year` : ''}, ${rs(d)} in all. The bank’s maturity value is ${rs(v)}, and tax at your ${s.slab}% slab takes ${rs(tax)} of the ${rs(interest)} interest.`,
     stats: [['Total deposited', rs(d)], ['Interest earned', rs(interest)], ['Tax', rs(tax)], ['Maturity before tax', rs(v)], ['Yours after tax', rs(v - tax)]],
     split: [['Deposited', d, C.invested], ['Interest after tax', interest - tax, C.value], ['Tax', tax, C.out]],
     tax: { title: `Tax on ${yrs(s.years)} of interest`, note: 'RD interest is taxed every year as it builds up, like FD interest.', rows: interestTaxRows(interest, s, tds) },
     chart: { xName: 'Year', x, series: [{ name: 'Value', data: value, color: C.value, area: true }, { name: 'Deposited', data: deposited, color: C.invested, area: true }, { name: 'After tax', data: kept, color: C.out }] },
     tenures: {
-      title: 'Compare tenures', note: `For ${rs(s.monthly)} a month at ${pct(s.rate)} with a ${s.slab}% slab. Pick a row to use that tenure.`,
+      title: 'Compare tenures', note: `For ${rs(s.monthly)} a month${stepText(s)} at ${pct(s.rate)} with a ${s.slab}% slab. Pick a row to use that tenure.`,
       head: ['Tenure', 'Deposited', 'Interest', 'Tax', 'Maturity amount', 'After tax'],
-      rows: [1, 2, 3, 4, 5, 7, 10].map(y => { const val = rdValue(s.monthly, s.rate, y * 12), dep = s.monthly * 12 * y, int = val - dep; return [y, rs(dep), rs(int), rs(int * tr), rs(val), rs(val - int * tr)]; }),
+      rows: [1, 2, 3, 4, 5, 7, 10].map(y => { const val = rdValue(s, s.rate, y * 12), dep = s.monthly * paidFactor(s, y * 12), int = val - dep; return [y, rs(dep), rs(int), rs(int * tr), rs(val), rs(val - int * tr)]; }),
     },
     table: { head: ['Year', 'Deposited so far', 'Interest that year', 'Tax', 'Value before tax'], rows },
     notes: [
       'Each instalment compounds quarterly from the month you pay it. This is the method Indian banks use for recurring deposits.',
       'RD interest is added to your income and taxed at your slab rate plus 4% cess, the same as FD interest. Missed instalments usually carry a small penalty.',
+      ...(s.stepOn ? [`Banks fix an RD’s instalment, so a ${pct(s.stepUp)} step-up means opening an extra RD each year for the increase. This assumes they all earn the same rate and mature together.`] : []),
       tdsNote,
     ],
   };
@@ -534,16 +544,16 @@ function fire(s) {
     for (let it = 0; it < 45; it++) { const mid = (lo + hi) / 2; if (ok(mid)) hi = mid; else lo = mid; }
     return hi;
   };
-  const investedBy = (A, sipAmt) => s.savings + sipAmt * 12 * (A - a0);
+  const investedBy = (A, sipAmt) => s.savings + sipAmt * paidFactor(s, (A - a0) * 12);
   // Corpus at each age if you kept working and investing the whole time.
   const work = [s.savings];
   let b = s.savings;
-  for (let y = a0; y < L; y++) { for (let m = 0; m < 12; m++) b = (b + s.sip) * (1 + i); work.push(b); }
+  for (let y = a0; y < L; y++) { for (let m = 0; m < 12; m++) b = (b + s.sip * grow(s, (y - a0) * 12 + m)) * (1 + i); work.push(b); }
   const ratio = (A, sipAmt, v) => v > 0 ? Math.min(1, investedBy(A, sipAmt) / v) : 1;
   let earliest = null;
   for (let A = a0; A < L; A++) if (work[A - a0] >= need(A, ratio(A, s.sip, work[A - a0]))) { earliest = A; break; }
 
-  const proj = work[R - a0], needR = need(R, ratio(R, s.sip, proj)), n = (R - a0) * 12, g = (1 + i) ** n, fv1 = (g - 1) / i * (1 + i);
+  const proj = work[R - a0], needR = need(R, ratio(R, s.sip, proj)), n = (R - a0) * 12, g = (1 + i) ** n, fv1 = fvFactor(s, i, n);
   // The needed corpus depends on how much of it is gains, which depends on the SIP, so settle it in a few rounds.
   let req = s.sip;
   for (let it = 0; it < 4; it++) req = Math.max(0, (need(R, ratio(R, req, s.savings * g + req * fv1)) - s.savings * g) / fv1);
@@ -553,7 +563,7 @@ function fire(s) {
   for (let age = a0; age <= L; age++) {
     if (age < R) {
       x.push(age); corpus.push(work[age - a0]);
-      rows.push([String(age), 'Working', rs(spend(age)), `+${rs(s.sip * 12)}`, rs(0), rs(work[age - a0 + 1])]);
+      rows.push([String(age), 'Working', rs(spend(age)), `+${rs(s.sip * paidFactor(s, (age - a0 + 1) * 12) - s.sip * paidFactor(s, (age - a0) * 12))}`, rs(0), rs(work[age - a0 + 1])]);
       continue;
     }
     if (age === R) { bal = proj; basis = investedBy(R, s.sip); }
@@ -570,16 +580,16 @@ function fire(s) {
   const earliestText = earliest === null ? `Not before ${L}` : earliest === a0 ? 'Now' : `At ${earliest}`;
   const status = proj >= needR
     ? ['success', `On track. You’d have ${rs(proj)} at ${R}, ${rs(proj - needR)} more than you need.${earliest !== null && earliest < R ? ` At this pace you could stop at ${earliest}.` : ''}`]
-    : ['danger', `Short by ${rs(needR - proj)} at ${R}${ranOut !== null ? `, and the money runs out at ${ranOut}` : ''}. Invest ${rs(req)} a month instead of ${rs(s.sip)}${earliest !== null ? `, or plan to retire at ${earliest}` : ''}.`];
+    : ['danger', `Short by ${rs(needR - proj)} at ${R}${ranOut !== null ? `, and the money runs out at ${ranOut}` : ''}. ${s.stepOn ? 'Start at' : 'Invest'} ${rs(req)} a month${stepText(s)} instead of ${rs(s.sip)}${earliest !== null ? `, or plan to retire at ${earliest}` : ''}.`];
   return {
     label: 'Your FIRE number', big: rs(needR),
     sub: `The corpus you need at ${R} to pay ${rs(monthlyAtR)} a month after tax, which is today’s ${rs(s.expenses)} after ${yrs(R - a0)} of ${pct(s.inflation)} inflation, rising every year until ${L}.`,
     status,
-    stats: [[`Expenses at ${R}`, `${rs(monthlyAtR)} a month`], [`Projected corpus at ${R}`, rs(proj)], ['Monthly investment needed', rs(req)], ['Earliest you can retire', earliestText], ['Tax paid in retirement', rs(taxPaid)], ['4% rule target, before tax', rs(25 * spend(R))]],
+    stats: [[`Expenses at ${R}`, `${rs(monthlyAtR)} a month`], [`Projected corpus at ${R}`, rs(proj)], [s.stepOn ? 'Starting investment needed' : 'Monthly investment needed', `${rs(req)} a month`], ['Earliest you can retire', earliestText], ['Tax paid in retirement', rs(taxPaid)], ['4% rule target, before tax', rs(25 * spend(R))]],
     chart: { xName: 'Age', x, series: [{ name: 'Corpus', data: corpus, color: C.value, area: true }], marker: { i: R - a0, value: needR, name: 'FIRE number' }, rest: R - a0 },
     table: { head: ['Age', 'Phase', 'Yearly expenses', 'Invested or withdrawn', 'Tax', 'Corpus at year end'], rows },
     notes: [
-      'Before retiring, your savings and monthly investment grow at the first rate, compounded monthly, with no tax because nothing is sold. After retiring, each year’s expenses come out at the start of the year and the rest earns the second rate.',
+      `Before retiring, your savings and monthly investment${s.stepOn ? `, which goes up ${pct(s.stepUp)} every year,` : ''} grow at the first rate, compounded monthly, with no tax because nothing is sold. After retiring, each year’s expenses come out at the start of the year and the rest earns the second rate.`,
       equity
         ? 'With equity funds, each withdrawal sells units and only the gain part is taxed: 12.5% long-term capital gains plus cess, after the ₹1.25 lakh yearly exemption. The withdrawal is grossed up so the expenses are covered after tax. Gains are worked out on your average cost.'
         : `With FDs or debt funds, the corpus’s returns each year are taxed at your ${s.slab}% slab plus cess, so it effectively grows at ${pct(s.postRate * (1 - tr))} after tax.`,
@@ -591,12 +601,17 @@ function fire(s) {
 
 const fundField = () => ({ k: 'fund', label: 'Taxed as', type: 'seg', options: [['equity', 'Equity fund'], ['debt', 'Debt fund']], v: 'equity' });
 const slabField = (when, v = 30) => ({ k: 'slab', label: 'Your income-tax slab', unit: '%', min: 0, max: 30, step: 5, v, when });
+const stepFields = label => [
+  { k: 'stepOn', label, type: 'toggle', v: false },
+  { k: 'stepUp', label: 'Increase every year', unit: '%', min: 1, max: 25, step: 1, v: 10, sub: true, when: s => s.stepOn },
+];
 const CALCS = {
   sip: { tab: 'SIP', lede: 'Invest a fixed amount every month, optionally with one lump sum, and see what it grows to and what you keep after tax.', run: sip, fields: [
     { k: 'monthly', label: 'Monthly investment', unit: '₹', min: 500, max: 200000, step: 500, v: 82000 },
     { k: 'rate', label: 'Expected return a year', unit: '%', min: 1, max: 30, step: 0.5, v: 12 },
     { k: 'years', label: 'Time period', unit: 'yr', min: 1, max: 40, step: 1, v: 3 },
     fundField(), slabField(s => s.fund === 'debt'),
+    ...stepFields('Step up the SIP every year'),
     { k: 'lumpOn', label: 'Add a one-time lump sum', type: 'toggle', v: false },
     { k: 'lump', label: 'Lump sum', unit: '₹', min: 10000, max: 5000000, step: 10000, v: 100000, sub: true, when: s => s.lumpOn },
     { k: 'lumpYear', label: 'Years from today', unit: 'when', min: 0, max: s => s.years - 1, step: 1, v: 0, sub: true, when: s => s.lumpOn },
@@ -607,6 +622,7 @@ const CALCS = {
     { k: 'years', label: 'Time to get there', unit: 'yr', min: 1, max: 40, step: 1, v: 3 },
     fundField(), slabField(s => s.fund === 'debt'),
     { k: 'afterTax', label: 'Reach this after tax', type: 'toggle', v: true },
+    ...stepFields('Step up the SIP every year'),
   ] },
   lumpsum: { tab: 'Lumpsum', lede: 'Invest once and leave it. See how a single amount compounds over the years and what you keep after tax.', run: lumpsum, fields: [
     { k: 'amount', label: 'Amount invested', unit: '₹', min: 10000, max: 10000000, step: 10000, v: 400000 },
@@ -620,6 +636,7 @@ const CALCS = {
     { k: 'rate', label: 'Expected return a year', unit: '%', min: 1, max: 20, step: 0.5, v: 8 },
     { k: 'years', label: 'Time period', unit: 'yr', min: 1, max: 40, step: 1, v: 20 },
     fundField(), slabField(s => s.fund === 'debt'),
+    ...stepFields('Raise the withdrawal every year'),
     { k: 'oneOn', label: 'Add a one-time amount', type: 'toggle', v: false },
     { k: 'oneType', label: 'One-time amount', type: 'seg', options: [['take', 'Withdraw'], ['add', 'Invest more']], v: 'take', sub: true, when: s => s.oneOn },
     { k: 'one', label: 'Amount', unit: '₹', min: 10000, max: 10000000, step: 10000, v: 500000, sub: true, when: s => s.oneOn },
@@ -637,6 +654,7 @@ const CALCS = {
     { k: 'rate', label: 'Interest rate a year', unit: '%', min: 1, max: 12, step: 0.05, v: 8 },
     { k: 'years', label: 'Tenure', unit: 'yr', min: 1, max: 10, step: 1, v: 3 },
     slabField(),
+    ...stepFields('Step up the deposit every year'),
   ] },
   fire: { tab: 'FIRE', lede: 'Financial independence, retire early: find the corpus that pays your expenses for life after tax, and whether your savings get you there.', run: fire, fields: [
     { k: 'age', label: 'Your age', unit: 'age', min: 18, max: 65, step: 1, v: 27 },
@@ -644,12 +662,13 @@ const CALCS = {
     { k: 'lifeAge', label: 'Plan until age', unit: 'age', min: s => s.retireAge + 1, max: 100, step: 1, v: 85 },
     { k: 'expenses', label: 'Monthly expenses today', unit: '₹', min: 10000, max: 500000, step: 5000, v: 60000 },
     { k: 'inflation', label: 'Inflation a year', unit: '%', min: 0, max: 12, step: 0.5, v: 6 },
-    { k: 'savings', label: 'Savings so far', unit: '₹', min: 0, max: 50000000, step: 100000, v: 1000000 },
-    { k: 'sip', label: 'Monthly investment', unit: '₹', min: 0, max: 500000, step: 1000, v: 50000 },
+    { k: 'savings', label: 'Savings so far', unit: '₹', min: 0, max: 50000000, step: 100000, v: 0 },
+    { k: 'sip', label: 'Monthly investment', unit: '₹', min: 0, max: 500000, step: 1000, v: 55000 },
     { k: 'preRate', label: 'Return until retirement', unit: '%', min: 1, max: 20, step: 0.5, v: 12 },
     { k: 'postRate', label: 'Return after retirement', unit: '%', min: 1, max: 15, step: 0.5, v: 8 },
     { k: 'fund', label: 'Retirement money is in', type: 'seg', options: [['equity', 'Equity funds'], ['debt', 'FDs or debt']], v: 'equity' },
     slabField(s => s.fund === 'debt'),
+    ...stepFields('Step up the investment every year'),
   ] },
 };
 

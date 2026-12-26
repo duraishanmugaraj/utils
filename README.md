@@ -10,7 +10,7 @@ Small browser tools, each a single HTML page with no build step. Live at **https
 | --- | --- |
 | [Car EMI calculator](https://duraishanmugaraj.github.io/utils/car-emi-calculator/) | Turns an on-road quote into monthly EMIs for one to five years. |
 | [Home loan calculator](https://duraishanmugaraj.github.io/utils/home-loan-emi-calculator/) | Breaks down a Chennai house purchase: loan, registration duties, GST, MODT, upfront cash and EMIs from 5 to 20 years. |
-| [Savings calculators](https://duraishanmugaraj.github.io/utils/investment-calculator/) | SIP, goal (reverse SIP), lumpsum, SWP, FD, RD and FIRE calculators with sliders, charts and year-by-year tables. Works in Indian tax for 2026-27: equity STCG and LTCG, debt funds and FD/RD interest at your slab. |
+| [Savings calculators](https://duraishanmugaraj.github.io/utils/investment-calculator/) | SIP, goal (reverse SIP), lumpsum, SWP, FD, RD and FIRE calculators with sliders, charts, year-by-year tables and an optional yearly step-up. Works in Indian tax for 2026-27: equity STCG and LTCG, debt funds and FD/RD interest at your slab. |
 | [Palette picker](https://duraishanmugaraj.github.io/utils/palette-picker/) | Compares 27 dark and light colour palettes, shortlists favourites and copies a ready prompt for a coding agent. |
 
 ## Layout
