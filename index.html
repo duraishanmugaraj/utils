@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>utils by Durai Shanmugaraj</title>
-<meta name="description" content="Small browser tools by Durai Shanmugaraj: a car EMI calculator and a colour palette picker.">
+<meta name="description" content="Small browser tools by Durai Shanmugaraj: a car EMI calculator, a Chennai home loan calculator, SIP, goal, SWP, FD, RD, lumpsum and FIRE calculators with Indian tax, and a colour palette picker.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='16' height='32' fill='%230b6756'/%3E%3Crect x='16' width='16' height='32' fill='%23c9a961'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +47,17 @@
   .term-row output { font-variant-numeric: tabular-nums; }
   input[type=range] { width: 100%; margin: .75rem 0 .25rem; accent-color: var(--accent); }
   .ticks { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); padding: 0 .2rem; }
+
+  .home { --bg: #01040d; --text: #a5bafa; --muted: #6c7aa7; --border: #1b2133; --accent: #0c3fd5; --on-accent: #fff; --panel: #080c18; }
+  /* The Prussian accent is too dark for text on this background, so figures use its lighter step. */
+  .home .figure { color: #4c76f5; font-size: clamp(2.4rem, 6vw, 4.2rem); }
+  .home .figure small { display: block; margin-top: .5rem; font-size: 1rem; }
+  .home input[type=range] { accent-color: #4c76f5; }
+  .home .emi-line { margin: .35rem 0 0; font-weight: 500; color: var(--text); }
+
+  .inv { --bg: #070b16; --text: #e6ebf5; --muted: #8d9ab5; --border: #1f2a44; --accent: #8aa4ff; --on-accent: #070b16; --panel: #0c1222; }
+  .inv .figure { font-weight: 400; letter-spacing: -.035em; }
+  .inv .emi-line { margin: .35rem 0 0; font-weight: 500; color: var(--text); }
 
   .pal { --bg: #0c0b09; --text: #f2ead8; --muted: #a59c87; --border: #2a261d; --accent: #c9a961; --on-accent: #0c0b09; --raised: #1c1914;
     transition: background-color .6s var(--ease), color .6s var(--ease), border-color .6s var(--ease); }
@@ -100,6 +111,38 @@
       </div>
     </section>
 
+    <section class="tool home" aria-labelledby="home-title">
+      <div>
+        <h2 id="home-title">Home loan calculator</h2>
+        <p>Work out every rupee of buying a house in Chennai: registration and duties, GST, mortgage deed charges, the cash you need up front and EMIs from five to twenty years.</p>
+        <a class="open" href="home-loan-emi-calculator/">Open calculator</a>
+      </div>
+      <div class="demo">
+        <output class="figure" id="home-cash" for="price" aria-live="polite">₹34,36,000 <small>up front</small></output>
+        <p class="emi-line" id="home-emi">₹65,087 a month for 20 years</p>
+        <p class="given">With 25% down and 8.5% interest on a ready-to-move house.</p>
+        <div class="term-row"><label for="price">House price</label><output id="price-out" for="price">₹1 crore</output></div>
+        <input id="price" type="range" min="50" max="300" step="10" value="100" aria-valuetext="₹1 crore">
+        <div class="ticks" aria-hidden="true"><span>₹50L</span><span>₹1Cr</span><span>₹1.5Cr</span><span>₹2Cr</span><span>₹2.5Cr</span><span>₹3Cr</span></div>
+      </div>
+    </section>
+
+    <section class="tool inv" aria-labelledby="inv-title">
+      <div>
+        <h2 id="inv-title">Savings calculators</h2>
+        <p>SIP, goal, lumpsum, SWP, FD, RD and FIRE in one place, with Indian tax worked in. Drag the sliders to see what your money grows to and what you keep, the SIP that reaches a target, how long withdrawals last and the corpus you need to retire early.</p>
+        <a class="open" href="investment-calculator/">Open calculators</a>
+      </div>
+      <div class="demo">
+        <output class="figure" id="sip-value" for="sip-years" aria-live="polite">₹23,23,391</output>
+        <p class="emi-line" id="sip-gain">₹11,23,391 of it is returns</p>
+        <p class="given">From a ₹10,000 monthly SIP at 12% a year.</p>
+        <div class="term-row"><label for="sip-years">Years invested</label><output id="sip-years-out" for="sip-years">10 years</output></div>
+        <input id="sip-years" type="range" min="5" max="30" step="1" value="10" aria-valuetext="10 years">
+        <div class="ticks" aria-hidden="true"><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>30</span></div>
+      </div>
+    </section>
+
     <section class="tool pal" id="pal" aria-labelledby="pal-title">
       <div>
         <h2 id="pal-title">Palette picker</h2>
@@ -139,6 +182,36 @@
   }
   term.addEventListener('input', updateEmi);
   updateEmi();
+
+  // Mirrors the home loan calculator's defaults: 25% down, 9% duties, MODT 0.5% capped at ₹30,000 plus 1% capped at ₹6,000.
+  const price = document.getElementById('price');
+  function updateHome() {
+    const lakhs = Number(price.value), value = lakhs * 1e5, down = value * 0.25, loan = value - down;
+    const cash = down + value * 0.09 + Math.min(loan * 0.005, 30000) + Math.min(loan * 0.01, 6000);
+    const r = 0.085 / 12, n = 240, growth = (1 + r) ** n;
+    const label = lakhs >= 100 ? `₹${+(lakhs / 100).toFixed(2)} crore` : `₹${lakhs} lakh`;
+    document.getElementById('home-cash').innerHTML = `${rupees.format(cash)} <small>up front</small>`;
+    document.getElementById('home-emi').textContent = `${rupees.format(loan * r * growth / (growth - 1))} a month for 20 years`;
+    document.getElementById('price-out').textContent = label;
+    price.setAttribute('aria-valuetext', label);
+  }
+  price.addEventListener('input', updateHome);
+  updateHome();
+
+  // Same method as the SIP calculator: each instalment goes in at the start of the month.
+  const sipYears = document.getElementById('sip-years');
+  function updateSip() {
+    const years = Number(sipYears.value), r = 0.12 / 12;
+    let value = 0;
+    for (let m = 0; m < years * 12; m++) value = (value + 10000) * (1 + r);
+    const label = `${years} years`;
+    document.getElementById('sip-value').textContent = rupees.format(value);
+    document.getElementById('sip-gain').textContent = `${rupees.format(value - years * 120000)} of it is returns`;
+    document.getElementById('sip-years-out').textContent = label;
+    sipYears.setAttribute('aria-valuetext', label);
+  }
+  sipYears.addEventListener('input', updateSip);
+  updateSip();
 
   // A few of the picker's palettes, copied from palette-picker/index.html.
   const PALETTES = [

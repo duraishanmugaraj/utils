@@ -1,0 +1,861 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIP, goal, SWP, FD, RD, lumpsum and FIRE calculators with Indian tax</title>
+<meta name="description" content="Seven savings calculators for India with tax worked in: SIP and SWP with an optional one-time lump sum, a reverse goal calculator, fixed deposits with monthly or maturity payout, recurring deposits, lumpsum growth and a FIRE retirement planner.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b16'/%3E%3Cpath d='M6 24 13 16l5 4 8-11' fill='none' stroke='%238aa4ff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --color-bg: #070b16;
+    --color-surface: #0c1222;
+    --color-raised: #121a2e;
+    --color-border: #1f2a44;
+    --color-text: #e6ebf5;
+    --color-text-muted: #8d9ab5;
+    --color-accent: #8aa4ff;
+    --color-on-accent: #070b16;
+    --color-success: #6cc59a;
+    --color-warning: #e0b866;
+    --color-danger: #ef7a85;
+    --sapphire: #2f4fb8;
+    --ice: #c9d6ff;
+    --silver: #b9c0cf;
+    --font: "Commissioner", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--color-bg); color: var(--color-text); font: 400 100%/1.55 var(--font); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; }
+  a { color: var(--color-accent); text-underline-offset: .2em; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+  .wrap { width: min(100% - 2.5rem, 78rem); margin-inline: auto; }
+
+  header.top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1.75rem 0 0; }
+  header.top .mark { color: var(--color-text); font-weight: 600; text-decoration: none; letter-spacing: -.02em; font-size: 1.15rem; }
+  .intro { margin: clamp(2.25rem, 6vw, 4rem) 0 clamp(1.5rem, 3vw, 2.25rem); max-width: 46rem; }
+  .intro h1 { margin: 0; font-weight: 300; font-size: clamp(2.2rem, 5.4vw, 3.8rem); line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
+  .intro p { margin: 1rem 0 0; color: var(--color-text-muted); font-size: 1.1rem; max-width: 40rem; }
+
+  .tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--color-border); overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs button { position: relative; flex: none; padding: .85rem 1.05rem; border: 0; background: none; color: var(--color-text-muted); font: 500 1rem var(--font); cursor: pointer; border-radius: .5rem .5rem 0 0; }
+  .tabs button:hover { color: var(--color-text); }
+  .tabs button[aria-selected="true"] { color: var(--color-text); }
+  .tabs button[aria-selected="true"]::after { content: ""; position: absolute; left: .6rem; right: .6rem; bottom: 0; height: 2px; border-radius: 2px; background: var(--color-accent); }
+  .tabs button:focus-visible { outline-offset: -2px; }
+  .lede { margin: 1.25rem 0 2rem; max-width: 62ch; color: var(--color-text-muted); }
+
+  .layout { display: grid; grid-template-columns: minmax(17rem, 24rem) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
+
+  /* Inputs */
+  .inputs { position: sticky; top: 1.25rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 1rem; padding: 1.4rem 1.4rem 1.6rem; }
+  .field { margin-top: 1.35rem; }
+  .field:first-child { margin-top: 0; }
+  .field[hidden] { display: none; }
+  .field.sub { margin-left: .35rem; padding-left: 1rem; border-left: 1px solid var(--color-border); }
+  .field-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+  .field-head label { font-weight: 500; font-size: .95rem; }
+  .box { display: flex; align-items: center; gap: .3rem; flex: none; width: 9.5rem; padding: .35rem .6rem; background: var(--color-raised); border: 1px solid var(--color-border); border-radius: .5rem; color: var(--color-text-muted); font-size: .9rem; }
+  .box:focus-within { border-color: var(--color-accent); }
+  .box input { width: 100%; min-width: 0; padding: 0; border: 0; background: none; color: var(--color-text); font: 500 1rem var(--font); font-variant-numeric: tabular-nums; text-align: right; outline: none; }
+  .ends { display: flex; justify-content: space-between; color: var(--color-text-muted); font-size: .78rem; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 1.4rem; margin: .5rem 0 .1rem; background: none; cursor: pointer; --p: 50%; }
+  input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--color-accent) var(--p), var(--color-raised) var(--p)); box-shadow: inset 0 0 0 1px var(--color-border); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: var(--color-accent); border: 3px solid var(--color-surface); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--color-raised); border: 1px solid var(--color-border); }
+  input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--color-accent); }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--color-accent); border: 3px solid var(--color-surface); }
+  input[type=range]:focus-visible { outline: none; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--color-accent); }
+  input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(--color-accent); }
+
+  .toggle { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1.35rem; margin-top: 1.35rem; border-top: 1px solid var(--color-border); font-weight: 500; font-size: .95rem; cursor: pointer; }
+  .toggle input { -webkit-appearance: none; appearance: none; position: relative; flex: none; width: 2.5rem; height: 1.4rem; margin: 0; border-radius: 99px; background: var(--color-raised); border: 1px solid var(--color-border); cursor: pointer; transition: background-color .2s; }
+  .toggle input::before { content: ""; position: absolute; top: 2px; left: 2px; width: calc(1.4rem - 6px); height: calc(1.4rem - 6px); border-radius: 50%; background: var(--color-text-muted); transition: transform .2s, background-color .2s; }
+  .toggle input:checked { background: var(--color-accent); border-color: var(--color-accent); }
+  .toggle input:checked::before { transform: translateX(1.1rem); background: var(--color-on-accent); }
+  .seg-label { display: block; font-weight: 500; font-size: .95rem; margin-bottom: .5rem; }
+  .seg { display: flex; padding: 3px; gap: 3px; background: var(--color-raised); border: 1px solid var(--color-border); border-radius: .6rem; }
+  .seg label { position: relative; flex: 1; padding: .45rem .5rem; border-radius: .45rem; text-align: center; font-size: .9rem; color: var(--color-text-muted); cursor: pointer; }
+  .seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .seg label:has(:checked) { background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); color: var(--color-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 55%, transparent); }
+  .seg label:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+  /* Results */
+  .results { min-width: 0; }
+  .head-label { margin: 0; color: var(--color-text-muted); }
+  .big { display: block; margin: .2rem 0 0; font-weight: 300; font-size: clamp(2.8rem, 7.5vw, 4.8rem); line-height: 1.02; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .big small { font-size: .3em; letter-spacing: 0; color: var(--color-text-muted); font-weight: 400; }
+  .sub { margin: .6rem 0 0; color: var(--color-text-muted); max-width: 60ch; }
+  .status { margin: 1.1rem 0 0; padding: .75rem 1rem; border-radius: .6rem; border: 1px solid color-mix(in srgb, var(--tone) 40%, var(--color-border)); background: color-mix(in srgb, var(--tone) 9%, var(--color-bg)); max-width: 62ch; }
+  .status::before { content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .6rem; border-radius: 50%; background: var(--tone); vertical-align: .1em; }
+  .status[data-tone="success"] { --tone: var(--color-success); }
+  .status[data-tone="danger"] { --tone: var(--color-danger); }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); margin: 1.75rem 0 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+  .stats div { padding: .9rem 1rem .95rem 0; }
+  .stats dt { color: var(--color-text-muted); font-size: .85rem; }
+  .stats dd { margin: .15rem 0 0; font-size: 1.2rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+  .split { margin-top: 1.5rem; }
+  .split-bar { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; }
+  .split-bar i { min-width: 2px; }
+  .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: .6rem; font-size: .9rem; color: var(--color-text-muted); }
+  .legend span { display: inline-flex; align-items: center; gap: .45rem; }
+  .legend b, .readout b { font-weight: 500; color: var(--color-text); font-variant-numeric: tabular-nums; }
+  .sw { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; flex: none; }
+  .sw.line { height: 3px; border-radius: 2px; }
+
+  figure.chart { margin: 2.25rem 0 0; }
+  .readout { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem 1.4rem; min-height: 1.6rem; font-size: .92rem; color: var(--color-text-muted); }
+  .readout span { display: inline-flex; align-items: center; gap: .45rem; }
+  .readout .at { color: var(--color-text); font-weight: 500; }
+  #chart { margin-top: .6rem; touch-action: pan-y; }
+  #chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  #chart svg:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 6px; border-radius: 4px; }
+  #chart text { font: 12px var(--font); fill: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+  figure.chart figcaption { margin-top: .5rem; font-size: .82rem; color: var(--color-text-muted); }
+
+  h2.section { margin: 2.5rem 0 .25rem; font-weight: 500; font-size: 1.25rem; letter-spacing: -.01em; }
+  .section-note { margin: 0 0 .9rem; color: var(--color-text-muted); font-size: .92rem; max-width: 62ch; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .95rem; }
+  th, td { padding: .6rem .75rem; text-align: right; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: .5rem; }
+  th { color: var(--color-text-muted); font-weight: 500; font-size: .85rem; }
+  .tenures tbody tr { cursor: pointer; }
+  .tenures tbody tr:hover { background: var(--color-raised); }
+  .tenures tbody tr[aria-current="true"] { background: var(--color-raised); box-shadow: inset 2px 0 0 var(--color-accent); }
+  .tax { max-width: 36rem; }
+  .tax td { white-space: normal; }
+  .tax td:last-child { white-space: nowrap; }
+  .tax tr:last-child td { font-weight: 500; color: var(--color-text); border-bottom: 0; }
+  .tax td:first-child { color: var(--color-text-muted); }
+  .tax tr:last-child td:first-child { color: var(--color-text); }
+  .tenures button { padding: 0; border: 0; background: none; color: var(--color-text); font: inherit; font-weight: 500; cursor: pointer; }
+  details { margin-top: 2.25rem; border-top: 1px solid var(--color-border); }
+  summary { padding: 1rem 0; cursor: pointer; font-weight: 500; }
+  summary span { color: var(--color-text-muted); font-weight: 400; }
+  details table { margin-bottom: .5rem; }
+  .notes { margin: 2.25rem 0 0; padding: 0 0 0 1.1rem; color: var(--color-text-muted); font-size: .9rem; max-width: 70ch; }
+  .notes li + li { margin-top: .4rem; }
+
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 2rem; margin-top: 4rem; padding: 1.75rem 0 2.5rem; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: .9rem; }
+
+  @media (max-width: 56rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .inputs { position: static; }
+  }
+  @media (max-width: 30rem) {
+    .wrap { width: min(100% - 1.75rem, 78rem); }
+    .tabs button { padding: .8rem .75rem; }
+    .inputs { padding: 1.15rem 1.1rem 1.3rem; }
+    .box { width: 8.75rem; }
+    .stats div { padding-right: .5rem; }
+    th, td { padding: .55rem .5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="mark" href="../">utils</a>
+    <a href="../">All tools</a>
+  </header>
+
+  <section class="intro">
+    <h1>What your savings turn into</h1>
+    <p>Seven calculators for Indian savers, with income tax for the 2026-27 tax year worked in: capital gains on equity and debt funds, and slab-rate tax on FD and RD interest. Drag any slider or type a number, and every figure, chart and table on the page updates.</p>
+  </section>
+
+  <nav class="tabs" role="tablist" aria-label="Calculators" id="tabs"></nav>
+  <p class="lede" id="lede"></p>
+
+  <div class="layout">
+    <form class="inputs" id="inputs" aria-label="Inputs" onsubmit="return false"></form>
+
+    <section class="results" aria-label="Results">
+      <p class="head-label" id="head-label"></p>
+      <output class="big" id="big" aria-live="polite"></output>
+      <p class="sub" id="sub"></p>
+      <p class="status" id="status" hidden></p>
+      <dl class="stats" id="stats"></dl>
+      <div class="split" id="split"></div>
+
+      <figure class="chart">
+        <div class="readout" id="readout"></div>
+        <div id="chart"></div>
+        <figcaption>Hover or tap the chart, or focus it and use the arrow keys, to read any year.</figcaption>
+      </figure>
+
+      <div id="tenures"></div>
+      <div id="tax"></div>
+
+      <details id="yearly">
+        <summary>Year-by-year table <span id="yearly-count"></span></summary>
+        <div class="scroll"><table id="year-table"></table></div>
+      </details>
+
+      <ul class="notes" id="notes"></ul>
+    </section>
+  </div>
+
+  <footer>
+    <span>Estimates only, not financial advice. Real returns, rates and taxes vary.</span>
+    <a href="https://github.com/duraishanmugaraj/utils">Source on GitHub</a>
+  </footer>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+const rs = v => (v < -0.5 ? '−₹' : '₹') + inr.format(Math.abs(Math.round(v)));
+const compact = v => {
+  const a = Math.abs(v), sign = v < -0.5 ? '−₹' : '₹';
+  if (a >= 1e7) return sign + +(a / 1e7).toFixed(a >= 1e9 ? 0 : 2) + ' Cr';
+  if (a >= 1e5) return sign + +(a / 1e5).toFixed(a >= 1e6 ? 1 : 2) + ' L';
+  return sign + inr.format(Math.round(a));
+};
+const yrs = n => n === 1 ? '1 year' : `${n} years`;
+const pct = v => `${+v.toFixed(2)}%`;
+const C = { invested: 'var(--sapphire)', value: 'var(--color-accent)', out: 'var(--silver)', target: 'var(--ice)' };
+
+// Tax for a resident individual in India (no state income tax in Tamil Nadu). Rates for FY 2026-27.
+// Equity funds: special capital gains rates. Debt funds bought after March 2023, FDs and RDs: your slab rate.
+const TAX = { stcg: 0.20, ltcg: 0.125, exempt: 125000, cess: 0.04, ltMonths: 12, tds: 0.10, tdsLimit: 50000, tdsLimitSenior: 100000 };
+const withCess = b => b * (1 + TAX.cess);
+const slabRate = s => s.slab / 100 * (1 + TAX.cess);
+
+// Tax on gains realised in one financial year.
+function taxOn(s, st, lt) {
+  st = Math.max(0, st); lt = Math.max(0, lt);
+  if (s.fund === 'debt') { const base = (st + lt) * s.slab / 100; return { st, lt, debt: true, exempt: 0, stTax: 0, ltTax: 0, base, total: withCess(base) }; }
+  const exempt = Math.min(lt, TAX.exempt), stTax = st * TAX.stcg, ltTax = (lt - exempt) * TAX.ltcg;
+  return { st, lt, debt: false, exempt, stTax, ltTax, base: stTax + ltTax, total: withCess(stTax + ltTax) };
+}
+const addTax = (a, b) => a ? Object.fromEntries(Object.keys(b).map(k => [k, typeof b[k] === 'number' ? a[k] + b[k] : b[k]])) : b;
+function taxRows(t, s) {
+  if (t.debt) return [['Gains, added to your income', rs(t.st + t.lt)], [`Tax at your ${s.slab}% slab`, rs(t.base)], ['Health and education cess at 4%', rs(t.total - t.base)], ['Total tax', rs(t.total)]];
+  return [
+    ['Short-term gains, units held 12 months or less', rs(t.st)],
+    ['Long-term gains, units held over 12 months', rs(t.lt)],
+    ['Long-term gains that are tax-free', t.exempt > 0.5 ? `−${rs(t.exempt)}` : rs(0)],
+    ['Short-term tax at 20%', rs(t.stTax)],
+    ['Long-term tax at 12.5%', rs(t.ltTax)],
+    ['Health and education cess at 4%', rs(t.total - t.base)],
+    ['Total tax', rs(t.total)],
+  ];
+}
+const equityNotes = s => s.fund === 'debt'
+  ? [`Debt funds bought since April 2023 are taxed at your slab rate, ${s.slab}% here, however long you hold them, plus 4% cess.`]
+  : ['Equity fund gains on units held over 12 months are long-term: the first ₹1.25 lakh a year is tax-free and the rest pays 12.5%. Units held 12 months or less pay 20%. Both get 4% cess on top.',
+     'The section 87A rebate doesn’t cover these gains, and surcharge for incomes over ₹50 lakh is ignored here.'];
+
+// Each lot is [month bought, amount]. Value and gains if every unit is sold after M months; each lot has its own 12-month clock.
+function sellAll(lots, i, M) {
+  let value = 0, cost = 0, st = 0, lt = 0;
+  for (const [m, amt] of lots) {
+    if (m >= M) break;
+    const v = amt * (1 + i) ** (M - m);
+    value += v; cost += amt;
+    if (M - m > TAX.ltMonths) lt += v - amt; else st += v - amt;
+  }
+  return { value, cost, st, lt };
+}
+
+// Month-by-month SIP with an optional one-time sum. Instalments go in at the start of each month.
+function sipLots(s, monthly) {
+  const lots = [], n = s.years * 12, lumpAt = s.lumpOn ? s.lumpYear * 12 : -1;
+  for (let m = 0; m < n; m++) { if (m === lumpAt) lots.push([m, s.lump]); lots.push([m, monthly]); }
+  return lots;
+}
+function sip(s) {
+  const i = s.rate / 1200, n = s.years * 12, lots = sipLots(s, s.monthly);
+  const x = [0], invested = [0], value = [0], kept = [0], rows = [];
+  for (let y = 1; y <= s.years; y++) {
+    const r = sellAll(lots, i, y * 12), t = taxOn(s, r.st, r.lt);
+    x.push(y); invested.push(r.cost); value.push(r.value); kept.push(r.value - t.total);
+    rows.push([yrs(y), rs(r.cost), rs(r.value - r.cost), rs(r.value), rs(t.total), rs(r.value - t.total)]);
+  }
+  const r = sellAll(lots, i, n), t = taxOn(s, r.st, r.lt), inv = r.cost, bal = r.value, gain = bal - inv, net = bal - t.total;
+  return {
+    label: `In hand after tax, selling after ${yrs(s.years)}`, big: rs(net),
+    sub: `Worth ${rs(bal)} before ${rs(t.total)} of tax. You put in ${rs(inv)}${s.lumpOn ? `, including the ${rs(s.lump)} lump sum` : ''}, and returns add ${rs(gain)}, so your money grows ${(bal / inv).toFixed(2)} times.`,
+    stats: [['Total invested', rs(inv)], ['Value before tax', rs(bal)], ['Capital gains tax', rs(t.total)], ['In hand after tax', rs(net)]],
+    split: [['Invested', inv, C.invested], ['Returns after tax', gain - t.total, C.value], ['Tax', t.total, C.out]],
+    tax: { title: `Tax if you sell everything after ${yrs(s.years)}`, note: s.fund === 'debt' ? 'Debt fund gains are added to your income.' : `The last 12 instalments are under a year old, so their gains are short-term.`, rows: taxRows(t, s) },
+    chart: { xName: 'Year', x, series: [{ name: 'Value', data: value, color: C.value, area: true }, { name: 'Invested', data: invested, color: C.invested, area: true }, { name: 'After tax', data: kept, color: C.out }] },
+    table: { head: ['Year', 'Invested', 'Returns', 'Value', 'Tax if sold', 'In hand'], rows },
+    notes: [
+      'Returns compound monthly at the yearly rate divided by 12, and each instalment is invested at the start of the month. Most fund-house SIP calculators work this way.',
+      ...equityNotes(s),
+      s.fund === 'debt' ? 'Mutual fund returns move with the market. This assumes one steady rate.' : 'Selling in stages across financial years uses the ₹1.25 lakh exemption each year and cuts the tax. Returns move with the market; this assumes one steady rate.',
+    ],
+  };
+}
+
+// Reverse SIP: the monthly amount, or one-time amount, that reaches a target.
+function goal(s) {
+  const i = s.rate / 1200, n = s.years * 12, f = ((1 + i) ** n - 1) / i * (1 + i), lf = (1 + s.rate / 100) ** s.years;
+  const solve = (net, guess) => { let lo = 0, hi = guess * 1.5; while (net(hi) < s.target) hi *= 2; for (let k = 0; k < 50; k++) { const mid = (lo + hi) / 2; if (net(mid) >= s.target) hi = mid; else lo = mid; } return hi; };
+  const lotsFor = (P, yrsN) => Array.from({ length: yrsN * 12 }, (_, m) => [m, P]);
+  const sipFor = (y, afterTax) => {
+    const ff = ((1 + i) ** (y * 12) - 1) / i * (1 + i), gross = s.target / ff;
+    if (!afterTax) return gross;
+    return solve(P => { const r = sellAll(lotsFor(P, y), i, y * 12); return r.value - taxOn(s, r.st, r.lt).total; }, gross);
+  };
+  const lumpFor = (y, afterTax) => {
+    const g = (1 + s.rate / 100) ** y, gross = s.target / g;
+    if (!afterTax) return gross;
+    return solve(L => { const gain = L * g - L; const t = y * 12 > TAX.ltMonths ? taxOn(s, 0, gain) : taxOn(s, gain, 0); return L * g - t.total; }, gross);
+  };
+  const P = sipFor(s.years, s.afterTax), other = sipFor(s.years, !s.afterTax), lump = lumpFor(s.years, s.afterTax);
+  const lots = lotsFor(P, s.years), x = [0], invested = [0], value = [0], kept = [0], rows = [];
+  for (let y = 1; y <= s.years; y++) {
+    const r = sellAll(lots, i, y * 12), t = taxOn(s, r.st, r.lt);
+    x.push(y); invested.push(r.cost); value.push(r.value); kept.push(r.value - t.total);
+    rows.push([yrs(y), rs(r.cost), rs(r.value), rs(t.total), rs(r.value - t.total)]);
+  }
+  const end = sellAll(lots, i, n), t = taxOn(s, end.st, end.lt), inv = P * n;
+  const goalText = `${compact(s.target)}${s.afterTax ? ' in hand after tax' : ''}`;
+  return {
+    label: `Monthly SIP to reach ${goalText} in ${yrs(s.years)}`, big: `${rs(P)}<small> a month</small>`,
+    sub: `You invest ${rs(inv)} in all and ${pct(s.rate)} returns add ${rs(end.value - inv)}. ${s.afterTax ? `It grows to ${rs(end.value)}, and ${rs(t.total)} of tax leaves ${rs(s.target)}.` : `Selling it all then costs ${rs(t.total)} in tax, leaving ${rs(end.value - t.total)}.`}`,
+    stats: [['Monthly SIP', rs(P)], ['Total invested', rs(inv)], ['Or invest once today', rs(lump)], [s.afterTax ? `SIP for ${compact(s.target)} before tax` : `SIP for ${compact(s.target)} after tax`, `${rs(other)} a month`]],
+    split: [['Invested', inv, C.invested], ['Returns after tax', end.value - inv - t.total, C.value], ['Tax', t.total, C.out]],
+    tax: { title: `Tax when you sell after ${yrs(s.years)}`, note: `With ${rs(P)} a month.`, rows: taxRows(t, s) },
+    chart: { xName: 'Year', x, series: [{ name: 'Value', data: value, color: C.value, area: true }, { name: 'Invested', data: invested, color: C.invested, area: true }, { name: 'After tax', data: kept, color: C.out }], marker: { i: s.years, value: s.target, name: 'Goal' } },
+    tenures: {
+      title: 'Other time frames', note: `What it takes to reach ${compact(s.target)} at ${pct(s.rate)}. Pick a row to use that time frame.`,
+      head: ['Time frame', 'Monthly SIP', 'You invest', 'SIP for it after tax', 'Or once today'],
+      rows: [3, 5, 7, 10, 12, 15, 20, 25].map(y => { const g = sipFor(y, false); return [y, rs(g), rs(g * y * 12), rs(sipFor(y, true)), rs(lumpFor(y, s.afterTax))]; }),
+    },
+    table: { head: ['Year', 'Invested', 'Value', 'Tax if sold', 'In hand'], rows },
+    notes: [
+      `The monthly figure solves the SIP formula backwards: each instalment goes in at the start of the month and compounds monthly at ${pct(s.rate)} a year divided by 12. The one-time figure compounds yearly, like the Lumpsum tab.`,
+      'Turn on “Reach this after tax” when the target is what you want to keep after selling.',
+      ...equityNotes(s),
+    ],
+  };
+}
+
+function lumpsum(s) {
+  const r = s.rate / 100, x = [0], invested = [s.amount], value = [s.amount], kept = [s.amount], rows = [];
+  const taxAt = y => { const g = s.amount * (1 + r) ** y - s.amount; return y * 12 > TAX.ltMonths ? taxOn(s, 0, g) : taxOn(s, g, 0); };
+  for (let y = 1; y <= s.years; y++) {
+    const v = s.amount * (1 + r) ** y, t = taxAt(y);
+    x.push(y); invested.push(s.amount); value.push(v); kept.push(v - t.total);
+    rows.push([yrs(y), rs(v - value[y - 1]), rs(v), rs(t.total), rs(v - t.total)]);
+  }
+  const fv = value.at(-1), gain = fv - s.amount, t = taxAt(s.years), net = fv - t.total, doubling = Math.log(2) / Math.log(1 + r);
+  return {
+    label: `In hand after tax, selling after ${yrs(s.years)}`, big: rs(net),
+    sub: `${rs(s.amount)} invested once grows to ${rs(fv)}, ${(fv / s.amount).toFixed(2)} times, before ${rs(t.total)} of tax. At ${pct(s.rate)} it doubles about every ${doubling.toFixed(1)} years.`,
+    stats: [['Invested', rs(s.amount)], ['Value before tax', rs(fv)], ['Capital gains tax', rs(t.total)], ['In hand after tax', rs(net)], ['Doubles every', `${doubling.toFixed(1)} years`]],
+    split: [['Invested', s.amount, C.invested], ['Returns after tax', gain - t.total, C.value], ['Tax', t.total, C.out]],
+    tax: { title: `Tax if you sell after ${yrs(s.years)}`, note: s.fund === 'debt' ? 'Debt fund gains are added to your income.' : s.years === 1 ? 'Selling on the first anniversary counts as short-term. Hold a little longer and the gain becomes long-term.' : 'Held over a year, so the whole gain is long-term.', rows: taxRows(t, s) },
+    chart: { xName: 'Year', x, series: [{ name: 'Value', data: value, color: C.value, area: true }, { name: 'Invested', data: invested, color: C.invested, area: true }, { name: 'After tax', data: kept, color: C.out }] },
+    table: { head: ['Year', 'Growth that year', 'Value', 'Tax if sold', 'In hand'], rows },
+    notes: [
+      'Returns compound once a year, the convention most lumpsum calculators use. The rule of 72 gives a close shortcut for doubling time: 72 divided by the rate.',
+      ...equityNotes(s),
+      'Assumes one steady rate and ignores fund expenses, which are already taken out of a fund’s reported returns.',
+    ],
+  };
+}
+
+// Units bought and sold at a NAV that grows each month. Withdrawals sell the oldest units first (FIFO), and only the gain is taxed.
+function swpRun(s, w) {
+  const i = s.rate / 1200, n = s.years * 12, oneAt = s.oneOn ? s.oneYear * 12 : -1;
+  let nav = 1, bal = s.corpus, inv = s.corpus, out = 0, yearOut = 0, ranOut = null, st = 0, lt = 0, total = null;
+  const lots = [{ m: 0, units: s.corpus }], navs = [1];
+  const sell = (amt, at) => {
+    let units = amt / nav;
+    while (units > 1e-12 && lots.length) {
+      const l = lots[0], u = Math.min(units, l.units), g = u * (nav - navs[l.m]);
+      if (at - l.m > TAX.ltMonths) lt += g; else st += g;
+      l.units -= u; units -= u;
+      if (l.units <= 1e-12) lots.shift();
+    }
+  };
+  const x = [0], balance = [bal], withdrawn = [0], rows = [];
+  for (let m = 0; m < n; m++) {
+    navs[m] = nav;
+    if (m === oneAt) {
+      if (s.oneType === 'add') { bal += s.one; inv += s.one; lots.push({ m, units: s.one / nav }); }
+      else { const t = Math.min(s.one, bal); bal -= t; out += t; yearOut += t; sell(t, m); }
+    }
+    bal *= 1 + i; nav *= 1 + i;
+    const t = Math.min(w, bal);
+    bal -= t; out += t; yearOut += t; sell(t, m + 1);
+    if (ranOut === null && t < w - 0.5) ranOut = m;
+    if ((m + 1) % 12 === 0) {
+      const y = (m + 1) / 12, tx = taxOn(s, st, lt);
+      total = addTax(total, tx);
+      x.push(y); balance.push(bal); withdrawn.push(out);
+      rows.push([yrs(y), rs(yearOut), rs(st + lt), rs(tx.total), rs(yearOut - tx.total), rs(bal)]);
+      yearOut = 0; st = 0; lt = 0;
+    }
+  }
+  return { bal, inv, out, ranOut, x, balance, withdrawn, rows, tax: total };
+}
+function swp(s) {
+  const r = swpRun(s, s.withdrawal);
+  let lo = 0, hi = s.corpus + (s.oneOn && s.oneType === 'add' ? s.one : 0);
+  for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (swpRun(s, mid).ranOut === null) lo = mid; else hi = mid; }
+  const safe = Math.floor(lo), tax = r.tax.total;
+  const when = r.ranOut === null ? '' : `year ${Math.floor(r.ranOut / 12) + 1}, month ${r.ranOut % 12 + 1}`;
+  return {
+    label: `Balance left after ${yrs(s.years)}`, big: rs(r.bal),
+    sub: `You withdraw ${rs(r.out)} in total from ${rs(r.inv)} invested${s.oneOn ? (s.oneType === 'add' ? `, including the extra ${rs(s.one)}` : `, including the one-time ${rs(s.one)}`) : ''}. Tax on those withdrawals comes to ${rs(tax)}, so you keep ${rs(r.out - tax)}.`,
+    status: r.ranOut === null
+      ? ['success', `Your money lasts the full ${yrs(s.years)}. You could withdraw up to ${rs(safe)} a month and still make it.`]
+      : ['danger', `The money runs out in ${when}. Withdraw ${rs(safe)} a month or less to make it last ${yrs(s.years)}.`],
+    stats: [['Total withdrawn', rs(r.out)], ['Tax on withdrawals', rs(tax)], ['In hand after tax', rs(r.out - tax)], ['Final balance', rs(r.bal)], [`Most you can take for ${yrs(s.years)}`, `${rs(safe)} a month`]],
+    tax: { title: `Tax over ${yrs(s.years)} of withdrawals`, note: s.fund === 'debt' ? 'Only the gain in each withdrawal is taxed, at your slab rate.' : 'Only the gain in each withdrawal is taxed. The ₹1.25 lakh long-term exemption applies once a year, so it adds up over the years.', rows: taxRows(r.tax, s) },
+    chart: { xName: 'Year', x: r.x, series: [{ name: 'Balance', data: r.balance, color: C.value, area: true }, { name: 'Withdrawn so far', data: r.withdrawn, color: C.out }] },
+    table: { head: ['Year', 'Withdrawn', 'Gains in it', 'Tax', 'In hand', 'Balance'], rows: r.rows },
+    notes: [
+      'Each month the balance earns the yearly rate divided by 12, and then the withdrawal comes out. Withdrawals sell your oldest units first, as the tax rules require, and only the gain in each one is taxed.',
+      s.oneOn ? `The one-time ${s.oneType === 'add' ? 'investment' : 'withdrawal'} happens at the start of ${s.oneYear ? `year ${s.oneYear + 1}` : 'the first month'}.` : 'Turn on the one-time amount to add money, or to take out a big sum for something like a wedding or a car, in a chosen year.',
+      ...equityNotes(s),
+      'Each plan year is treated as one financial year for tax. Tax on whatever is left at the end is only due when you sell it.',
+    ],
+  };
+}
+
+// Monthly payout: the quarter's interest, discounted because a third of it is paid one and two months early.
+const fdMonthly = (p, rate) => { const i = rate / 1200; return p * rate / 400 / (1 + (1 + i) + (1 + i) ** 2); };
+const fdMaturity = (p, rate, y) => p * (1 + rate / 400) ** (4 * y);
+const tdsNote = 'Banks deduct 10% TDS when your interest with them crosses ₹50,000 in a year (₹1 lakh for senior citizens). TDS is part of your tax, not extra, and if you owe no tax you can give the bank Form 121, which replaced Forms 15G and 15H from April 2026.';
+function interestTaxRows(interest, s, tds) {
+  const base = interest * s.slab / 100;
+  return [['Interest, added to your income', rs(interest)], [`Tax at your ${s.slab}% slab`, rs(base)], ['Health and education cess at 4%', rs(withCess(base) - base)], ['Total tax', rs(withCess(base))], ...(tds > 0.5 ? [['Of which the bank deducts as TDS', rs(tds)]] : [])];
+}
+function fd(s) {
+  const monthly = s.payout === 'monthly', tr = slabRate(s), x = [0], principal = [s.principal], value = [s.principal], kept = [s.principal], rows = [];
+  const m = fdMonthly(s.principal, s.rate);
+  let tds = 0;
+  for (let y = 1; y <= s.years; y++) {
+    const v = monthly ? s.principal + m * 12 * y : fdMaturity(s.principal, s.rate, y), yi = v - value[y - 1];
+    if (yi > TAX.tdsLimit) tds += yi * TAX.tds;
+    x.push(y); principal.push(s.principal); value.push(v); kept.push(s.principal + (v - s.principal) * (1 - tr));
+    rows.push([yrs(y), rs(yi), rs(yi * tr), rs(yi * (1 - tr)), rs(monthly ? s.principal : v)]);
+  }
+  const maturity = fdMaturity(s.principal, s.rate, s.years);
+  const interest = monthly ? m * 12 * s.years : maturity - s.principal, tax = interest * tr, net = s.principal + interest - tax;
+  const postYield = ((net / s.principal) ** (1 / s.years) - 1) * 100;
+  return {
+    label: monthly ? 'Paid to you every month, after tax' : `Yours after tax, after ${yrs(s.years)}`,
+    big: monthly ? `${rs(m * (1 - tr))}<small> a month</small>` : rs(net),
+    sub: monthly
+      ? `The bank pays ${rs(m)} a month and tax at your ${s.slab}% slab takes ${rs(m * tr)} of it. Your ${rs(s.principal)} comes back after ${yrs(s.years)}.`
+      : `The bank’s maturity value is ${rs(maturity)}. Tax at your ${s.slab}% slab takes ${rs(tax)} of the ${rs(interest)} interest.`,
+    stats: monthly
+      ? [['Deposit', rs(s.principal)], ['Monthly payout', rs(m)], ['After tax', `${rs(m * (1 - tr))} a month`], ['Total interest', rs(interest)], ['Tax over the tenure', rs(tax)]]
+      : [['Deposit', rs(s.principal)], ['Total interest', rs(interest)], ['Tax', rs(tax)], ['Maturity before tax', rs(maturity)], ['Yield after tax', `${pct(postYield)} a year`]],
+    split: [['Deposit', s.principal, C.invested], ['Interest after tax', interest - tax, C.value], ['Tax', tax, C.out]],
+    tax: { title: `Tax on ${yrs(s.years)} of interest`, note: 'FD interest is taxed every year as it builds up, even when it’s paid only at maturity.', rows: interestTaxRows(interest, s, tds) },
+    chart: { xName: 'Year', x, series: [{ name: monthly ? 'Deposit plus interest paid' : 'Value', data: value, color: C.value, area: true }, { name: 'Deposit', data: principal, color: C.invested, area: true }, { name: 'After tax', data: kept, color: C.out }] },
+    tenures: {
+      title: 'Compare tenures', note: `For ${rs(s.principal)} at ${pct(s.rate)} with a ${s.slab}% slab. Pick a row to use that tenure.`,
+      head: ['Tenure', 'Maturity amount', 'Interest', 'Tax', 'Maturity after tax', 'Monthly payout after tax'],
+      rows: [1, 2, 3, 4, 5, 7, 10].map(y => { const mat = fdMaturity(s.principal, s.rate, y), int = mat - s.principal; return [y, rs(mat), rs(int), rs(int * tr), rs(mat - int * tr), rs(m * (1 - tr))]; }),
+    },
+    table: { head: ['Year', 'Interest that year', 'Tax', 'Interest after tax', monthly ? 'Deposit' : 'Value before tax'], rows },
+    notes: [
+      'Interest compounds every quarter, as it does at most Indian banks.',
+      `Monthly payouts are the quarterly interest discounted for being paid early, so you get ${rs(m)} instead of the simple ${rs(s.principal * s.rate / 1200)} (deposit × rate ÷ 12).`,
+      `FD interest is added to your income and taxed at your slab rate plus 4% cess. Set the slab to 0% if your total income stays under the rebate limit (₹12 lakh under the new regime).`,
+      tdsNote,
+    ],
+  };
+}
+
+const rdValue = (r, rate, months) => { let v = 0; for (let k = 1; k <= months; k++) v += r * (1 + rate / 400) ** (k / 3); return v; };
+function rd(s) {
+  const tr = slabRate(s), x = [0], deposited = [0], value = [0], kept = [0], rows = [];
+  let tds = 0;
+  for (let y = 1; y <= s.years; y++) {
+    const v = rdValue(s.monthly, s.rate, y * 12), d = s.monthly * 12 * y, yi = v - value[y - 1] - s.monthly * 12;
+    if (yi > TAX.tdsLimit) tds += yi * TAX.tds;
+    x.push(y); deposited.push(d); value.push(v); kept.push(d + (v - d) * (1 - tr));
+    rows.push([yrs(y), rs(d), rs(yi), rs(yi * tr), rs(v)]);
+  }
+  const v = value.at(-1), d = deposited.at(-1), interest = v - d, tax = interest * tr;
+  return {
+    label: `Yours after tax, after ${yrs(s.years)}`, big: rs(v - tax),
+    sub: `You deposit ${rs(s.monthly)} a month, ${rs(d)} in all. The bank’s maturity value is ${rs(v)}, and tax at your ${s.slab}% slab takes ${rs(tax)} of the ${rs(interest)} interest.`,
+    stats: [['Total deposited', rs(d)], ['Interest earned', rs(interest)], ['Tax', rs(tax)], ['Maturity before tax', rs(v)], ['Yours after tax', rs(v - tax)]],
+    split: [['Deposited', d, C.invested], ['Interest after tax', interest - tax, C.value], ['Tax', tax, C.out]],
+    tax: { title: `Tax on ${yrs(s.years)} of interest`, note: 'RD interest is taxed every year as it builds up, like FD interest.', rows: interestTaxRows(interest, s, tds) },
+    chart: { xName: 'Year', x, series: [{ name: 'Value', data: value, color: C.value, area: true }, { name: 'Deposited', data: deposited, color: C.invested, area: true }, { name: 'After tax', data: kept, color: C.out }] },
+    tenures: {
+      title: 'Compare tenures', note: `For ${rs(s.monthly)} a month at ${pct(s.rate)} with a ${s.slab}% slab. Pick a row to use that tenure.`,
+      head: ['Tenure', 'Deposited', 'Interest', 'Tax', 'Maturity amount', 'After tax'],
+      rows: [1, 2, 3, 4, 5, 7, 10].map(y => { const val = rdValue(s.monthly, s.rate, y * 12), dep = s.monthly * 12 * y, int = val - dep; return [y, rs(dep), rs(int), rs(int * tr), rs(val), rs(val - int * tr)]; }),
+    },
+    table: { head: ['Year', 'Deposited so far', 'Interest that year', 'Tax', 'Value before tax'], rows },
+    notes: [
+      'Each instalment compounds quarterly from the month you pay it. This is the method Indian banks use for recurring deposits.',
+      'RD interest is added to your income and taxed at your slab rate plus 4% cess, the same as FD interest. Missed instalments usually carry a small penalty.',
+      tdsNote,
+    ],
+  };
+}
+
+function fire(s) {
+  const a0 = s.age, R = s.retireAge, L = s.lifeAge, i = s.preRate / 1200, rp = s.postRate / 100, inf = s.inflation / 100, E0 = s.expenses * 12;
+  const equity = s.fund !== 'debt', k = withCess(TAX.ltcg), tr = slabRate(s);
+  const spend = age => E0 * (1 + inf) ** (age - a0);
+  // One retired year. Equity: sell enough at the start of the year to cover expenses plus LTCG on the gain part.
+  // FDs or debt: take expenses out, and the year's interest is taxed at your slab.
+  const year = (bal, basis, E) => {
+    if (!equity) { const take = Math.min(E, bal), left = bal - take, tax = left * rp * tr; return { bal: left * (1 + rp) - tax, basis: 0, take, tax, short: take < E - 0.5 }; }
+    const g = bal > 0 ? Math.max(0, 1 - basis / bal) : 0;
+    const want = E * g > TAX.exempt ? (E - k * TAX.exempt) / (1 - k * g) : E, take = Math.min(want, bal);
+    const tax = Math.max(0, take * g - TAX.exempt) * k, nb = bal > 0 ? basis * (1 - take / bal) : 0;
+    return { bal: (bal - take) * (1 + rp), basis: nb, take, tax, short: take - tax < E - 0.5 };
+  };
+  // Corpus needed at age A when a fraction b of it is your own money (cost), the rest gains.
+  const need = (A, b) => {
+    if (!equity) { const net = rp * (1 - tr); let sum = 0; for (let y = A; y < L; y++) sum += spend(y) / (1 + net) ** (y - A); return sum; }
+    const ok = X => { let bal = X, basis = X * b; for (let y = A; y < L; y++) { const r = year(bal, basis, spend(y)); if (r.short) return false; bal = r.bal; basis = r.basis; } return true; };
+    let lo = 0, hi = spend(A) * (L - A);
+    while (!ok(hi)) hi *= 2;
+    for (let it = 0; it < 45; it++) { const mid = (lo + hi) / 2; if (ok(mid)) hi = mid; else lo = mid; }
+    return hi;
+  };
+  const investedBy = (A, sipAmt) => s.savings + sipAmt * 12 * (A - a0);
+  // Corpus at each age if you kept working and investing the whole time.
+  const work = [s.savings];
+  let b = s.savings;
+  for (let y = a0; y < L; y++) { for (let m = 0; m < 12; m++) b = (b + s.sip) * (1 + i); work.push(b); }
+  const ratio = (A, sipAmt, v) => v > 0 ? Math.min(1, investedBy(A, sipAmt) / v) : 1;
+  let earliest = null;
+  for (let A = a0; A < L; A++) if (work[A - a0] >= need(A, ratio(A, s.sip, work[A - a0]))) { earliest = A; break; }
+
+  const proj = work[R - a0], needR = need(R, ratio(R, s.sip, proj)), n = (R - a0) * 12, g = (1 + i) ** n, fv1 = (g - 1) / i * (1 + i);
+  // The needed corpus depends on how much of it is gains, which depends on the SIP, so settle it in a few rounds.
+  let req = s.sip;
+  for (let it = 0; it < 4; it++) req = Math.max(0, (need(R, ratio(R, req, s.savings * g + req * fv1)) - s.savings * g) / fv1);
+
+  const x = [], corpus = [], rows = [];
+  let bal = 0, basis = 0, ranOut = null, taxPaid = 0, taken = 0;
+  for (let age = a0; age <= L; age++) {
+    if (age < R) {
+      x.push(age); corpus.push(work[age - a0]);
+      rows.push([String(age), 'Working', rs(spend(age)), `+${rs(s.sip * 12)}`, rs(0), rs(work[age - a0 + 1])]);
+      continue;
+    }
+    if (age === R) { bal = proj; basis = investedBy(R, s.sip); }
+    x.push(age); corpus.push(Math.max(0, bal));
+    if (age === L) break;
+    const e = spend(age), r = year(bal, basis, e);
+    if (ranOut === null && r.short) ranOut = age;
+    taxPaid += r.tax; taken += r.take;
+    bal = Math.max(0, r.bal); basis = r.basis;
+    rows.push([String(age), 'Retired', rs(e), `−${rs(r.take)}`, rs(r.tax), rs(bal)]);
+  }
+
+  const monthlyAtR = spend(R) / 12;
+  const earliestText = earliest === null ? `Not before ${L}` : earliest === a0 ? 'Now' : `At ${earliest}`;
+  const status = proj >= needR
+    ? ['success', `On track. You’d have ${rs(proj)} at ${R}, ${rs(proj - needR)} more than you need.${earliest !== null && earliest < R ? ` At this pace you could stop at ${earliest}.` : ''}`]
+    : ['danger', `Short by ${rs(needR - proj)} at ${R}${ranOut !== null ? `, and the money runs out at ${ranOut}` : ''}. Invest ${rs(req)} a month instead of ${rs(s.sip)}${earliest !== null ? `, or plan to retire at ${earliest}` : ''}.`];
+  return {
+    label: 'Your FIRE number', big: rs(needR),
+    sub: `The corpus you need at ${R} to pay ${rs(monthlyAtR)} a month after tax, which is today’s ${rs(s.expenses)} after ${yrs(R - a0)} of ${pct(s.inflation)} inflation, rising every year until ${L}.`,
+    status,
+    stats: [[`Expenses at ${R}`, `${rs(monthlyAtR)} a month`], [`Projected corpus at ${R}`, rs(proj)], ['Monthly investment needed', rs(req)], ['Earliest you can retire', earliestText], ['Tax paid in retirement', rs(taxPaid)], ['4% rule target, before tax', rs(25 * spend(R))]],
+    chart: { xName: 'Age', x, series: [{ name: 'Corpus', data: corpus, color: C.value, area: true }], marker: { i: R - a0, value: needR, name: 'FIRE number' }, rest: R - a0 },
+    table: { head: ['Age', 'Phase', 'Yearly expenses', 'Invested or withdrawn', 'Tax', 'Corpus at year end'], rows },
+    notes: [
+      'Before retiring, your savings and monthly investment grow at the first rate, compounded monthly, with no tax because nothing is sold. After retiring, each year’s expenses come out at the start of the year and the rest earns the second rate.',
+      equity
+        ? 'With equity funds, each withdrawal sells units and only the gain part is taxed: 12.5% long-term capital gains plus cess, after the ₹1.25 lakh yearly exemption. The withdrawal is grossed up so the expenses are covered after tax. Gains are worked out on your average cost.'
+        : `With FDs or debt funds, the corpus’s returns each year are taxed at your ${s.slab}% slab plus cess, so it effectively grows at ${pct(s.postRate * (1 - tr))} after tax.`,
+      `Expenses rise ${pct(s.inflation)} a year for the rest of your life, and the plan spends the corpus down to zero at ${L}. Pick a generous life expectancy.`,
+      'The 4% rule (25 times a year’s expenses) comes from US market history and ignores tax. Indian inflation is higher, so many planners aim for 30 to 35 times.',
+    ],
+  };
+}
+
+const fundField = () => ({ k: 'fund', label: 'Taxed as', type: 'seg', options: [['equity', 'Equity fund'], ['debt', 'Debt fund']], v: 'equity' });
+const slabField = when => ({ k: 'slab', label: 'Your income-tax slab', unit: '%', min: 0, max: 30, step: 5, v: 30, when });
+const CALCS = {
+  sip: { tab: 'SIP', lede: 'Invest a fixed amount every month, optionally with one lump sum, and see what it grows to and what you keep after tax.', run: sip, fields: [
+    { k: 'monthly', label: 'Monthly investment', unit: '₹', min: 500, max: 200000, step: 500, v: 10000 },
+    { k: 'rate', label: 'Expected return a year', unit: '%', min: 1, max: 30, step: 0.5, v: 12 },
+    { k: 'years', label: 'Time period', unit: 'yr', min: 1, max: 40, step: 1, v: 10 },
+    fundField(), slabField(s => s.fund === 'debt'),
+    { k: 'lumpOn', label: 'Add a one-time lump sum', type: 'toggle', v: false },
+    { k: 'lump', label: 'Lump sum', unit: '₹', min: 10000, max: 5000000, step: 10000, v: 100000, sub: true, when: s => s.lumpOn },
+    { k: 'lumpYear', label: 'Years from today', unit: 'when', min: 0, max: s => s.years - 1, step: 1, v: 0, sub: true, when: s => s.lumpOn },
+  ] },
+  goal: { tab: 'Goal', lede: 'The reverse calculator: pick the amount you want and when, and see the monthly SIP or one-time investment that gets you there.', run: goal, fields: [
+    { k: 'target', label: 'Amount you want', unit: '₹', min: 100000, max: 100000000, step: 100000, v: 3500000 },
+    { k: 'rate', label: 'Expected return a year', unit: '%', min: 1, max: 30, step: 0.5, v: 12 },
+    { k: 'years', label: 'Time to get there', unit: 'yr', min: 1, max: 40, step: 1, v: 10 },
+    fundField(), slabField(s => s.fund === 'debt'),
+    { k: 'afterTax', label: 'Reach this after tax', type: 'toggle', v: false },
+  ] },
+  lumpsum: { tab: 'Lumpsum', lede: 'Invest once and leave it. See how a single amount compounds over the years and what you keep after tax.', run: lumpsum, fields: [
+    { k: 'amount', label: 'Amount invested', unit: '₹', min: 10000, max: 10000000, step: 10000, v: 100000 },
+    { k: 'rate', label: 'Expected return a year', unit: '%', min: 1, max: 30, step: 0.5, v: 12 },
+    { k: 'years', label: 'Time period', unit: 'yr', min: 1, max: 40, step: 1, v: 10 },
+    fundField(), slabField(s => s.fund === 'debt'),
+  ] },
+  swp: { tab: 'SWP', lede: 'Withdraw a fixed amount every month from an invested corpus, optionally with one extra investment or withdrawal, and see how long it lasts and the tax on what you take out.', run: swp, fields: [
+    { k: 'corpus', label: 'Amount invested', unit: '₹', min: 100000, max: 50000000, step: 100000, v: 5000000 },
+    { k: 'withdrawal', label: 'Monthly withdrawal', unit: '₹', min: 1000, max: 500000, step: 1000, v: 30000 },
+    { k: 'rate', label: 'Expected return a year', unit: '%', min: 1, max: 20, step: 0.5, v: 8 },
+    { k: 'years', label: 'Time period', unit: 'yr', min: 1, max: 40, step: 1, v: 20 },
+    fundField(), slabField(s => s.fund === 'debt'),
+    { k: 'oneOn', label: 'Add a one-time amount', type: 'toggle', v: false },
+    { k: 'oneType', label: 'One-time amount', type: 'seg', options: [['take', 'Withdraw'], ['add', 'Invest more']], v: 'take', sub: true, when: s => s.oneOn },
+    { k: 'one', label: 'Amount', unit: '₹', min: 10000, max: 10000000, step: 10000, v: 500000, sub: true, when: s => s.oneOn },
+    { k: 'oneYear', label: 'Years from today', unit: 'when', min: 0, max: s => s.years - 1, step: 1, v: 5, sub: true, when: s => s.oneOn },
+  ] },
+  fd: { tab: 'FD', lede: 'A fixed deposit that either pays interest every month or adds it all up and pays out at maturity, with the tax on that interest.', run: fd, fields: [
+    { k: 'principal', label: 'Deposit', unit: '₹', min: 10000, max: 10000000, step: 10000, v: 500000 },
+    { k: 'rate', label: 'Interest rate a year', unit: '%', min: 1, max: 12, step: 0.05, v: 8 },
+    { k: 'years', label: 'Tenure', unit: 'yr', min: 1, max: 10, step: 1, v: 3 },
+    { k: 'payout', label: 'Interest paid', type: 'seg', options: [['maturity', 'At maturity'], ['monthly', 'Every month']], v: 'maturity' },
+    slabField(),
+  ] },
+  rd: { tab: 'RD', lede: 'Deposit the same amount every month in a recurring deposit and collect it all with interest at the end, less the tax on that interest.', run: rd, fields: [
+    { k: 'monthly', label: 'Monthly deposit', unit: '₹', min: 500, max: 200000, step: 500, v: 10000 },
+    { k: 'rate', label: 'Interest rate a year', unit: '%', min: 1, max: 12, step: 0.05, v: 8 },
+    { k: 'years', label: 'Tenure', unit: 'yr', min: 1, max: 10, step: 1, v: 3 },
+    slabField(),
+  ] },
+  fire: { tab: 'FIRE', lede: 'Financial independence, retire early: find the corpus that pays your expenses for life after tax, and whether your savings get you there.', run: fire, fields: [
+    { k: 'age', label: 'Your age', unit: 'age', min: 18, max: 65, step: 1, v: 30 },
+    { k: 'retireAge', label: 'Retire at', unit: 'age', min: s => s.age + 1, max: 75, step: 1, v: 45 },
+    { k: 'lifeAge', label: 'Plan until age', unit: 'age', min: s => s.retireAge + 1, max: 100, step: 1, v: 85 },
+    { k: 'expenses', label: 'Monthly expenses today', unit: '₹', min: 10000, max: 500000, step: 5000, v: 60000 },
+    { k: 'inflation', label: 'Inflation a year', unit: '%', min: 0, max: 12, step: 0.5, v: 6 },
+    { k: 'savings', label: 'Savings so far', unit: '₹', min: 0, max: 50000000, step: 100000, v: 1000000 },
+    { k: 'sip', label: 'Monthly investment', unit: '₹', min: 0, max: 500000, step: 1000, v: 50000 },
+    { k: 'preRate', label: 'Return until retirement', unit: '%', min: 1, max: 20, step: 0.5, v: 12 },
+    { k: 'postRate', label: 'Return after retirement', unit: '%', min: 1, max: 15, step: 0.5, v: 8 },
+    { k: 'fund', label: 'Retirement money is in', type: 'seg', options: [['equity', 'Equity funds'], ['debt', 'FDs or debt']], v: 'equity' },
+    slabField(s => s.fund === 'debt'),
+  ] },
+};
+
+const state = {};
+for (const [id, c] of Object.entries(CALCS)) state[id] = Object.fromEntries(c.fields.map(f => [f.k, f.v]));
+let cur = 'sip';
+const val = (x, s) => typeof x === 'function' ? x(s) : x;
+const fmtField = (f, v) => f.unit === '₹' ? inr.format(v) : String(+v.toFixed(2));
+const endText = (f, v) => f.unit === '₹' ? compact(v) : f.unit === '%' ? `${v}%` : f.unit === 'yr' ? yrs(v) : f.unit === 'when' ? (v ? `Year ${v + 1}` : 'Today') : String(v);
+const valueText = (f, v) => f.unit === '₹' ? rs(v) : f.unit === '%' ? `${v}%` : f.unit === 'when' ? endText(f, v) : yrs(v);
+const suffix = { '%': '%', yr: 'years', age: 'years' };
+
+function buildInputs() {
+  const form = $('#inputs'), c = CALCS[cur], s = state[cur];
+  form.replaceChildren();
+  for (const f of c.fields) {
+    const id = `${cur}-${f.k}`, wrap = document.createElement('div');
+    if (f.type === 'toggle') {
+      wrap.innerHTML = `<label class="toggle" for="${id}">${f.label}<input type="checkbox" id="${id}" role="switch"></label>`;
+      const cb = wrap.querySelector('input');
+      cb.checked = s[f.k];
+      cb.addEventListener('change', () => { s[f.k] = cb.checked; render(); });
+    } else if (f.type === 'seg') {
+      wrap.className = 'field' + (f.sub ? ' sub' : '');
+      wrap.innerHTML = `<span class="seg-label" id="${id}-l">${f.label}</span><div class="seg" role="radiogroup" aria-labelledby="${id}-l">${f.options.map(([v, t]) =>
+        `<label><input type="radio" name="${id}" value="${v}"${s[f.k] === v ? ' checked' : ''}>${t}</label>`).join('')}</div>`;
+      wrap.querySelectorAll('input').forEach(r => r.addEventListener('change', () => { s[f.k] = r.value; render(); }));
+    } else {
+      wrap.className = 'field' + (f.sub ? ' sub' : '');
+      wrap.innerHTML = `<div class="field-head"><label for="${id}-n">${f.label}</label>
+        <span class="box">${f.unit === '₹' ? '₹' : ''}<input id="${id}-n" inputmode="decimal" autocomplete="off">${suffix[f.unit] ? `<span>${suffix[f.unit]}</span>` : ''}</span></div>
+        <input type="range" id="${id}" step="${f.step}" aria-label="${f.label}">
+        <div class="ends" aria-hidden="true"><span></span><span></span></div>`;
+      const box = wrap.querySelector('.box input'), range = wrap.querySelector('input[type=range]');
+      range.addEventListener('input', () => { s[f.k] = Number(range.value); box.value = fmtField(f, s[f.k]); render(); });
+      box.addEventListener('input', () => {
+        const v = parseFloat(box.value.replace(/[^\d.]/g, ''));
+        if (Number.isFinite(v)) { s[f.k] = v; render(); }
+      });
+      box.addEventListener('blur', () => { box.value = fmtField(f, s[f.k]); });
+      f.range = range; f.box = box; f.ends = wrap.querySelectorAll('.ends span');
+    }
+    f.wrap = wrap;
+    form.append(wrap);
+  }
+}
+
+// Clamp values to their limits, some of which depend on other fields, and push them back into the controls.
+// Amounts may be typed above the slider's top end; everything else stays within it.
+function syncFields() {
+  const s = state[cur];
+  for (const f of CALCS[cur].fields) {
+    if (f.wrap) f.wrap.hidden = f.when ? !f.when(s) : false;
+    if (f.type) continue;
+    const mn = val(f.min, s), mx = val(f.max, s), cap = f.unit === '₹' ? 1e11 : mx;
+    s[f.k] = Math.min(Math.max(s[f.k], mn), cap);
+    if (f.step >= 1 && f.unit !== '₹') s[f.k] = Math.round(s[f.k]);
+    f.range.min = mn; f.range.max = mx; f.range.value = s[f.k];
+    f.range.style.setProperty('--p', `${mx > mn ? (Math.min(s[f.k], mx) - mn) / (mx - mn) * 100 : 100}%`);
+    f.range.setAttribute('aria-valuetext', valueText(f, s[f.k]));
+    f.ends[0].textContent = endText(f, mn); f.ends[1].textContent = endText(f, mx);
+    if (document.activeElement !== f.box) f.box.value = fmtField(f, s[f.k]);
+  }
+}
+
+function render() {
+  syncFields();
+  const o = CALCS[cur].run(state[cur]);
+  $('#head-label').textContent = o.label;
+  $('#big').innerHTML = o.big;
+  $('#sub').textContent = o.sub;
+  const st = $('#status');
+  st.hidden = !o.status;
+  if (o.status) { st.dataset.tone = o.status[0]; st.textContent = o.status[1]; }
+  $('#stats').innerHTML = o.stats.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+
+  const split = $('#split');
+  split.hidden = !o.split;
+  if (o.split) {
+    const total = o.split.reduce((a, p) => a + Math.max(0, p[1]), 0) || 1;
+    split.innerHTML = `<div class="split-bar" aria-hidden="true">${o.split.map(([, v, c]) => `<i style="flex:${Math.max(0, v) / total};background:${c}"></i>`).join('')}</div>
+      <div class="legend">${o.split.map(([n, v, c]) => `<span><i class="sw" style="background:${c}"></i>${n} <b>${rs(v)}</b> ${Math.round(Math.max(0, v) / total * 100)}%</span>`).join('')}</div>`;
+  }
+
+  drawChart(o.chart);
+  renderTenures(o.tenures);
+  $('#tax').innerHTML = o.tax ? `<h2 class="section">${o.tax.title}</h2><p class="section-note">${o.tax.note}</p>
+    <table class="tax"><tbody>${o.tax.rows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}</tbody></table>` : '';
+
+  $('#yearly-count').textContent = `(${o.table.rows.length} rows)`;
+  $('#year-table').innerHTML = `<thead><tr>${o.table.head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+    <tbody>${o.table.rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  $('#notes').innerHTML = o.notes.map(n => `<li>${n}</li>`).join('');
+}
+
+function renderTenures(t) {
+  const box = $('#tenures');
+  if (!t) { box.replaceChildren(); return; }
+  const years = state[cur].years;
+  box.innerHTML = `<h2 class="section">${t.title}</h2><p class="section-note">${t.note}</p>
+    <div class="scroll"><table class="tenures"><thead><tr>${t.head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>
+    <tbody>${t.rows.map(([y, ...cells]) => `<tr data-y="${y}"${y === years ? ' aria-current="true"' : ''}><td><button type="button">${yrs(y)}</button></td>${cells.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  box.querySelectorAll('tbody tr').forEach(tr => tr.addEventListener('click', () => {
+    state[cur].years = Number(tr.dataset.y);
+    render();
+    box.querySelector(`tr[data-y="${tr.dataset.y}"] button`).focus();
+  }));
+}
+
+// Chart
+const chart = { el: $('#chart'), data: null, idx: 0 };
+function niceMax(v) {
+  const e = 10 ** Math.floor(Math.log10(v));
+  for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * e >= v) return m * e;
+}
+function drawChart(ch) {
+  const W = Math.max(280, chart.el.clientWidth), H = Math.round(Math.min(360, Math.max(220, W * .42)));
+  const pl = 62, pr = 14, pt = 14, pb = 30, n = ch.x.length;
+  const max = niceMax(Math.max(1, ...ch.series.flatMap(s => s.data), ch.marker ? ch.marker.value : 0));
+  const X = i => pl + (W - pl - pr) * (n > 1 ? i / (n - 1) : 0);
+  const Y = v => pt + (H - pt - pb) * (1 - Math.max(0, v) / max);
+  let svg = '';
+  for (let k = 0; k <= 4; k++) {
+    const v = max * k / 4, y = Y(v).toFixed(1);
+    svg += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" style="stroke:var(--color-border)"${k ? ' stroke-dasharray="2 4"' : ''}/>`;
+    svg += `<text x="${pl - 10}" y="${y}" dy=".35em" text-anchor="end">${k ? compact(v) : '0'}</text>`;
+  }
+  const every = Math.max(1, Math.ceil((n - 1) / (W < 520 ? 5 : 10)));
+  for (let i = 0; i < n; i += every) if (n - 1 - i >= every / 2 || i === n - 1) svg += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${ch.x[i]}</text>`;
+  if ((n - 1) % every) svg += `<text x="${X(n - 1)}" y="${H - 8}" text-anchor="middle">${ch.x[n - 1]}</text>`;
+  for (const s of ch.series) {
+    const pts = s.data.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L');
+    if (s.area) svg += `<path d="M${X(0)},${Y(0)} L${pts} L${X(n - 1)},${Y(0)} Z" style="fill:color-mix(in srgb, ${s.color} ${s.color === C.invested ? 55 : 22}%, transparent)"/>`;
+    svg += `<path d="M${pts}" fill="none" stroke-width="2" stroke-linejoin="round" style="stroke:${s.color}"/>`;
+  }
+  if (ch.marker) {
+    const mx = X(ch.marker.i), my = Y(ch.marker.value), right = mx < W * .6;
+    svg += `<line x1="${mx}" x2="${mx}" y1="${pt}" y2="${H - pb}" stroke-dasharray="4 4" style="stroke:${C.target}"/>`;
+    svg += `<circle cx="${mx}" cy="${my}" r="5" style="fill:var(--color-bg);stroke:${C.target}" stroke-width="2"/>`;
+    svg += `<text x="${mx + (right ? 10 : -10)}" y="${Math.max(pt + 12, my - 10)}" text-anchor="${right ? 'start' : 'end'}" style="fill:${C.target}">${ch.marker.name} ${compact(ch.marker.value)}</text>`;
+  }
+  svg += `<g id="cursor" style="display:none"><line y1="${pt}" y2="${H - pb}" style="stroke:var(--color-text-muted)"/>${ch.series.map(s => `<circle r="4.5" style="fill:var(--color-bg);stroke:${s.color}" stroke-width="2"/>`).join('')}</g>`;
+  svg += `<rect x="${pl}" y="0" width="${W - pl - pr}" height="${H}" fill="transparent"/>`;
+  const last = ch.series.map(s => `${s.name} ${rs(s.data.at(-1))}`).join(', ');
+  chart.el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" tabindex="0" role="img" aria-label="Chart by ${ch.xName.toLowerCase()} from ${ch.x[0]} to ${ch.x.at(-1)}. At ${ch.x.at(-1)}: ${last}.">${svg}</svg>`;
+  Object.assign(chart, { data: ch, X, Y });
+  const rest = ch.rest ?? n - 1;
+  readout(rest, false);
+  const el = chart.el.querySelector('svg');
+  const pick = e => {
+    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) * (W / r.width);
+    readout(Math.round(Math.min(1, Math.max(0, (x - pl) / (W - pl - pr))) * (n - 1)), true);
+  };
+  el.addEventListener('pointermove', pick);
+  el.addEventListener('pointerdown', pick);
+  el.addEventListener('pointerleave', () => readout(rest, false));
+  el.addEventListener('blur', () => readout(rest, false));
+  el.addEventListener('keydown', e => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, Home: -n, End: n }[e.key];
+    if (step === undefined) return;
+    e.preventDefault();
+    readout(Math.min(n - 1, Math.max(0, chart.idx + step)), true);
+  });
+}
+function readout(i, show) {
+  const ch = chart.data;
+  chart.idx = i;
+  $('#readout').innerHTML = `<span class="at">${ch.xName} ${ch.x[i]}</span>` + ch.series.map(s =>
+    `<span><i class="sw${s.area ? '' : ' line'}" style="background:${s.color}"></i>${s.name} <b>${rs(s.data[i])}</b></span>`).join('');
+  const g = chart.el.querySelector('#cursor');
+  g.style.display = show ? '' : 'none';
+  const x = chart.X(i), line = g.querySelector('line');
+  line.setAttribute('x1', x); line.setAttribute('x2', x);
+  g.querySelectorAll('circle').forEach((c, k) => { c.setAttribute('cx', x); c.setAttribute('cy', chart.Y(ch.series[k].data[i])); });
+}
+
+// Tabs
+const tabs = $('#tabs');
+for (const [id, c] of Object.entries(CALCS)) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.id = `tab-${id}`; b.textContent = c.tab; b.dataset.id = id;
+  b.setAttribute('role', 'tab'); b.setAttribute('aria-controls', 'inputs');
+  b.addEventListener('click', () => select(id, true));
+  tabs.append(b);
+}
+tabs.addEventListener('keydown', e => {
+  const ids = Object.keys(CALCS), k = ids.indexOf(cur);
+  const next = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: ids.length - 1 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  select(ids[(next + ids.length) % ids.length], true);
+  tabs.querySelector('[aria-selected="true"]').focus();
+});
+function select(id, push) {
+  cur = id;
+  tabs.querySelectorAll('button').forEach(b => { const on = b.dataset.id === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+  $('#lede').textContent = CALCS[id].lede;
+  document.title = `${CALCS[id].tab} calculator | utils`;
+  if (push) history.replaceState(null, '', `#${id}`);
+  buildInputs();
+  render();
+}
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (CALCS[h] && h !== cur) select(h, false); });
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => drawChart(chart.data), 120); });
+select(CALCS[location.hash.slice(1)] ? location.hash.slice(1) : 'sip', false);
+</script>
+</body>
+</html>

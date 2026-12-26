@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home loan EMI calculator for Chennai</title>
+<meta name="description" content="Work out the upfront cash, registration charges, MODT, GST and monthly EMI for buying a house in Chennai.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2301040d'/%3E%3Cpath d='M6 16 16 7l10 9v10H6z' fill='%234c76f5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --color-bg: #01040d;
+    --color-surface: #080c18;
+    --color-raised: #0f1321;
+    --color-border: #1b2133;
+    --color-text: #a5bafa;
+    --color-text-muted: #6c7aa7;
+    --color-accent: #0c3fd5;
+    --color-on-accent: #ffffff;
+    /* Prussian blue 600 and 800. 800 stands in for accent-coloured text, which would fail contrast. */
+    --pb-600: #07247b;
+    --pb-800: #4c76f5;
+    --sans: "Figtree", ui-sans-serif, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--color-bg); color: var(--color-text); font: 400 100%/1.55 var(--sans); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; }
+  h1, h2, h3, p { margin: 0; }
+  a { color: var(--color-text); text-underline-offset: .2em; }
+  :focus-visible { outline: 2px solid var(--pb-800); outline-offset: 2px; }
+
+  .page { width: min(100% - 2rem, 80rem); margin-inline: auto; padding: clamp(1.25rem, 3vw, 2.5rem) 0 4rem; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; margin-bottom: clamp(1.25rem, 4vw, 2.5rem); font-size: .95rem; color: var(--color-text-muted); }
+  .top a { color: var(--color-text); font-weight: 600; }
+
+  .layout { display: grid; grid-template-columns: minmax(17rem, 21rem) minmax(0, 1fr); gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start; }
+
+  /* Inputs */
+  .inputs { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 1.25rem; }
+  .inputs h2 { font: 500 1.35rem/1.2 var(--serif); margin-bottom: 1rem; }
+  .field { margin-bottom: 1rem; }
+  .field label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: .3rem; }
+  .hint { display: block; font-size: .82rem; color: var(--color-text-muted); margin-top: .3rem; }
+  input, select { width: 100%; min-width: 0; min-height: 44px; padding: .55rem .7rem; font: inherit; font-size: max(16px, 1rem); font-variant-numeric: tabular-nums;
+    color: var(--color-text); background: var(--color-raised); border: 1px solid var(--color-border); border-radius: 8px; }
+  input::placeholder { color: var(--color-text-muted); }
+  input:hover, select:hover { border-color: var(--color-text-muted); }
+  input[aria-invalid="true"] { border-color: var(--color-text); border-style: dashed; }
+  .pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem; align-items: end; }
+  details.more { border-top: 1px solid var(--color-border); margin-top: 1.25rem; padding-top: .25rem; }
+  details.more summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; font-weight: 600; list-style: none; }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary::after { content: ''; width: .45rem; height: .45rem; border: solid var(--color-text-muted); border-width: 0 2px 2px 0; transform: rotate(45deg); margin-right: .3rem; }
+  details.more[open] summary::after { transform: rotate(225deg); }
+  details.more .group { margin: .75rem 0 .5rem; font-size: .85rem; color: var(--color-text-muted); }
+  #input-error { margin-top: .75rem; padding: .6rem .75rem; border: 1px dashed var(--color-text); border-radius: 8px; font-size: .9rem; }
+  #input-error:empty { display: none; }
+
+  /* The cash strip is the page's one loud element. */
+  .cash { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: clamp(1.25rem, 3vw, 2.25rem); }
+  .cash h1 { font: 400 clamp(1.9rem, 4.2vw, 3rem)/1.08 var(--serif); letter-spacing: -.02em; max-width: 26ch; text-wrap: balance; }
+  .cash .lead { color: var(--color-text-muted); margin-top: .6rem; max-width: 60ch; }
+  .cash-figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1.25rem; margin-top: clamp(1.5rem, 4vw, 2.5rem); }
+  .cash-figure output { font: 400 clamp(2.6rem, 8vw, 5.2rem)/1 var(--serif); letter-spacing: -.03em; color: var(--pb-800); font-variant-numeric: lining-nums; }
+  .cash-figure span { color: var(--color-text-muted); }
+  .strip { display: flex; gap: 3px; height: clamp(3.25rem, 9vw, 5.5rem); margin-top: 1.25rem; }
+  .strip i { flex: var(--w, 0) 1 0; min-width: 3px; border-radius: 4px; background: var(--c); transition: flex-grow .45s cubic-bezier(.2, .7, .2, 1); }
+  .strip i[data-w="0"] { display: none; }
+  .key { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .75rem 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; font-size: .9rem; }
+  .key li { display: grid; grid-template-columns: .8rem 1fr; column-gap: .5rem; align-items: baseline; }
+  .key li[hidden] { display: none; }
+  .key b { font-weight: 600; font-variant-numeric: tabular-nums; grid-column: 2; }
+  .key .sw { width: .8rem; height: .8rem; border-radius: 2px; background: var(--c); align-self: center; }
+  .key .muted { color: var(--color-text-muted); }
+  .key .muted b { color: var(--color-text); }
+  .strip .buffer, .key .buffer { background: repeating-linear-gradient(135deg, var(--color-text-muted) 0 2px, transparent 2px 7px); box-shadow: inset 0 0 0 1px var(--color-text-muted); }
+
+  /* Sheet sections */
+  .sheet section { margin-top: clamp(2rem, 5vw, 3rem); }
+  .sheet h2 { font: 500 clamp(1.4rem, 2.6vw, 1.8rem)/1.2 var(--serif); letter-spacing: -.01em; }
+  .sheet h2 + p, .sheet .note { color: var(--color-text-muted); margin-top: .4rem; max-width: 68ch; }
+  .sheet .note { font-size: .9rem; margin-top: .75rem; }
+  .scroll { overflow-x: auto; margin-top: 1rem; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .95rem; }
+  th, td { padding: .7rem 1rem; text-align: right; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+  th:first-child { text-align: left; white-space: normal; }
+  thead th { font-weight: 600; font-size: .85rem; color: var(--color-text-muted); background: var(--color-raised); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  tfoot > tr > * { font-weight: 700; border-top: 1px solid var(--color-text-muted); border-bottom: 0; }
+  tbody th { font-weight: 500; }
+  td.sub { color: var(--color-text-muted); }
+
+  .callout { margin-top: 1rem; padding: .9rem 1rem; border: 1px solid var(--color-border); border-left: 3px solid var(--color-text-muted); border-radius: 8px; background: var(--color-surface); font-size: .93rem; max-width: 68ch; }
+  .callout.warn { border: 1px dashed var(--color-text); border-left: 3px solid var(--color-text); }
+  .callout strong { font-weight: 700; }
+
+  /* EMI tenures */
+  .tenures tbody tr { cursor: pointer; }
+  .tenures tbody tr:hover { background: var(--color-raised); }
+  .tenures tbody tr.on { background: var(--color-raised); box-shadow: inset 3px 0 0 var(--color-accent); }
+  .tenures tbody tr.on th { color: var(--pb-800); font-weight: 700; }
+  .tenures td.emi { font-weight: 700; }
+  .tenures label { display: inline-flex; align-items: center; gap: .6rem; cursor: pointer; white-space: nowrap; }
+  .tenures input[type=radio] { width: 1.05rem; height: 1.05rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--color-accent); }
+  .split { display: inline-block; width: 7rem; height: .5rem; border-radius: 3px; vertical-align: middle; margin-left: .6rem;
+    background: linear-gradient(90deg, var(--color-text) var(--p), var(--pb-600) var(--p)); }
+
+  details.schedule { margin-top: .75rem; }
+  details.schedule > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; text-decoration: underline; text-underline-offset: .25em; }
+
+  .checks { margin: 1rem 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); column-gap: 1.5rem; }
+  .checks li { padding: .7rem 0; border-bottom: 1px solid var(--color-border); }
+  .checks b { display: block; font-weight: 600; }
+  .checks span { color: var(--color-text-muted); font-size: .9rem; }
+
+  .final .scroll { border-color: var(--color-text-muted); }
+  .final tr.big > * { font-size: 1.1rem; font-weight: 700; }
+  .final tr.big td { color: var(--pb-800); }
+
+  footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--color-border); color: var(--color-text-muted); font-size: .85rem; max-width: 72ch; }
+
+  .sheet[inert] { opacity: .45; }
+
+  @media (max-width: 58rem) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    .inputs { position: static; max-height: none; }
+  }
+  @media (max-width: 34rem) {
+    .page { width: calc(100% - 1.5rem); }
+    th, td { padding: .6rem .65rem; }
+    .hide-sm { display: none; }
+    .key { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .strip i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="top" aria-label="Site">
+    <a href="../">utils</a>
+    <span>Rates for a house within Chennai corporation limits</span>
+  </nav>
+  <noscript><p class="callout">Turn on JavaScript to see the numbers. Nothing is sent anywhere; the page works offline.</p></noscript>
+
+  <div class="layout">
+    <form class="inputs" id="inputs" aria-labelledby="inputs-title" novalidate>
+      <h2 id="inputs-title">Your house</h2>
+      <div class="field">
+        <label for="price">Purchase price (₹)</label>
+        <input id="price" inputmode="decimal" autocomplete="off" value="1,00,00,000" aria-describedby="price-words">
+        <span class="hint" id="price-words"></span>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="down">Down payment (%)</label>
+          <input id="down" type="number" inputmode="decimal" min="0" max="100" step="any" value="25">
+        </div>
+        <div class="field">
+          <label for="rate">Interest (% a year)</label>
+          <input id="rate" type="number" inputmode="decimal" min="0" max="30" step="any" value="8.5">
+        </div>
+      </div>
+      <div class="field">
+        <label for="status">Construction status</label>
+        <select id="status" aria-describedby="status-hint">
+          <option value="0">Ready to move (0% GST)</option>
+          <option value="5">Under construction (5% GST)</option>
+          <option value="1">Affordable, under construction (1% GST)</option>
+        </select>
+        <span class="hint" id="status-hint">Decides whether GST applies.</span>
+      </div>
+      <div class="field">
+        <label for="guideline">Guideline value (₹, optional)</label>
+        <input id="guideline" inputmode="decimal" autocomplete="off" placeholder="Same as purchase price" aria-describedby="guideline-hint">
+        <span class="hint" id="guideline-hint">Duties are charged on this if it is higher than the price.</span>
+      </div>
+      <div class="field">
+        <label for="buffer">Buffer for legal and bank costs (₹)</label>
+        <input id="buffer" inputmode="decimal" autocomplete="off" value="1,00,000" aria-describedby="buffer-hint">
+        <span class="hint" id="buffer-hint">Title check, processing fee, valuation and paperwork. ₹50,000 to ₹1.5 lakh is typical.</span>
+      </div>
+
+      <details class="more">
+        <summary>Change duty rates</summary>
+        <p class="group">Sale deed, charged on the registration value</p>
+        <div class="pair">
+          <div class="field"><label for="r-stamp">Stamp duty (%)</label><input id="r-stamp" type="number" inputmode="decimal" min="0" max="20" step="any" value="5"></div>
+          <div class="field"><label for="r-transfer">Transfer duty (%)</label><input id="r-transfer" type="number" inputmode="decimal" min="0" max="20" step="any" value="2"></div>
+        </div>
+        <div class="field"><label for="r-reg">Registration fee (%)</label><input id="r-reg" type="number" inputmode="decimal" min="0" max="20" step="any" value="2"></div>
+        <p class="group">Mortgage deed (MODT), charged on the loan</p>
+        <div class="pair">
+          <div class="field"><label for="m-stamp">Stamp duty (%)</label><input id="m-stamp" type="number" inputmode="decimal" min="0" max="10" step="any" value="0.5"></div>
+          <div class="field"><label for="m-stamp-cap">Cap (₹, blank for none)</label><input id="m-stamp-cap" inputmode="decimal" autocomplete="off" value="30,000"></div>
+        </div>
+        <div class="pair">
+          <div class="field"><label for="m-reg">Registration (%)</label><input id="m-reg" type="number" inputmode="decimal" min="0" max="10" step="any" value="1"></div>
+          <div class="field"><label for="m-reg-cap">Cap (₹, blank for none)</label><input id="m-reg-cap" inputmode="decimal" autocomplete="off" value="6,000"></div>
+        </div>
+      </details>
+      <p id="input-error" role="alert"></p>
+    </form>
+
+    <main class="sheet" id="sheet">
+      <div class="cash">
+        <h1>Home loan calculator for Chennai</h1>
+        <p class="lead" id="lead"></p>
+        <div class="cash-figure">
+          <output id="upfront" aria-live="polite">—</output>
+          <span>cash before you get the keys</span>
+        </div>
+        <div class="strip" id="strip" aria-hidden="true">
+          <i data-k="down" style="--c: var(--pb-800)"></i>
+          <i data-k="stamp" style="--c: var(--color-text)"></i>
+          <i data-k="transfer" style="--c: var(--color-text-muted)"></i>
+          <i data-k="reg" style="--c: color-mix(in srgb, var(--color-text) 55%, var(--pb-600))"></i>
+          <i data-k="modt" style="--c: var(--pb-600)"></i>
+          <i data-k="gst" style="--c: color-mix(in srgb, var(--pb-800) 50%, var(--color-text))"></i>
+          <i data-k="buffer" class="buffer"></i>
+        </div>
+        <ul class="key" id="key">
+          <li data-k="down"><span class="sw" style="--c: var(--pb-800)"></span>Down payment<b></b></li>
+          <li data-k="stamp"><span class="sw" style="--c: var(--color-text)"></span>Stamp duty<b></b></li>
+          <li data-k="transfer"><span class="sw" style="--c: var(--color-text-muted)"></span>Transfer duty<b></b></li>
+          <li data-k="reg"><span class="sw" style="--c: color-mix(in srgb, var(--color-text) 55%, var(--pb-600))"></span>Registration fee<b></b></li>
+          <li data-k="modt"><span class="sw" style="--c: var(--pb-600)"></span>Mortgage deed (MODT)<b></b></li>
+          <li data-k="gst"><span class="sw" style="--c: color-mix(in srgb, var(--pb-800) 50%, var(--color-text))"></span>GST<b></b></li>
+          <li data-k="buffer" class="muted"><span class="sw buffer"></span>Buffer, kept outside the total<b></b></li>
+        </ul>
+      </div>
+
+      <section aria-labelledby="loan-title">
+        <h2 id="loan-title">Property and loan</h2>
+        <p>The bank lends the rest of the price after your down payment, subject to its own approval and valuation of the house.</p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Item</th><th scope="col">Share</th><th scope="col">Amount</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Purchase price</th><td class="sub">100%</td><td data-out="price"></td></tr>
+            <tr><th scope="row">Down payment</th><td class="sub" data-out="down-pct"></td><td data-out="down"></td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row">Home loan</th><td data-out="loan-pct"></td><td data-out="loan"></td></tr></tfoot>
+        </table></div>
+        <p class="callout" id="ltv"></p>
+      </section>
+
+      <section aria-labelledby="reg-title">
+        <h2 id="reg-title">Registration charges</h2>
+        <p id="reg-basis"></p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Charge</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Stamp duty</th><td class="sub" data-out="r-stamp"></td><td data-out="stamp"></td></tr>
+            <tr><th scope="row">Municipal transfer duty</th><td class="sub" data-out="r-transfer"></td><td data-out="transfer"></td></tr>
+            <tr><th scope="row">Registration fee</th><td class="sub" data-out="r-reg"></td><td data-out="reg"></td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row">Total</th><td data-out="r-total"></td><td data-out="duties"></td></tr></tfoot>
+        </table></div>
+      </section>
+
+      <section aria-labelledby="gst-title">
+        <h2 id="gst-title">GST</h2>
+        <p id="gst-note"></p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Expense</th><th scope="col">Rate</th><th scope="col">Amount</th></tr></thead>
+          <tbody><tr><th scope="row">GST</th><td class="sub" data-out="gst-rate"></td><td data-out="gst"></td></tr></tbody>
+        </table></div>
+      </section>
+
+      <section aria-labelledby="modt-title">
+        <h2 id="modt-title">Home loan registration (MODT)</h2>
+        <p>The memorandum of deposit of title deeds registers the bank's mortgage on the house. It is charged on the loan amount. The caps of ₹30,000 on stamp duty and ₹6,000 on the fee come from Tamil Nadu G.O. Ms. No. 104 of 2018. Check them with the sub-registrar, since some banks still quote older or higher figures.</p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Charge</th><th scope="col">Calculation</th><th scope="col">Amount</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">MODT stamp duty</th><td class="sub" data-out="m-stamp-rule"></td><td data-out="modt-stamp"></td></tr>
+            <tr><th scope="row">MODT registration</th><td class="sub" data-out="m-reg-rule"></td><td data-out="modt-reg"></td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row">Total</th><td></td><td data-out="modt"></td></tr></tfoot>
+        </table></div>
+      </section>
+
+      <section aria-labelledby="upfront-title">
+        <h2 id="upfront-title">Complete upfront payment</h2>
+        <p>Everything you pay from your own savings on or before registration day.</p>
+        <div class="scroll"><table>
+          <thead><tr><th scope="col">Expense</th><th scope="col">Amount</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Down payment</th><td data-out="down"></td></tr>
+            <tr><th scope="row">Stamp duty</th><td data-out="stamp"></td></tr>
+            <tr><th scope="row">Transfer duty</th><td data-out="transfer"></td></tr>
+            <tr><th scope="row">Registration fee</th><td data-out="reg"></td></tr>
+            <tr><th scope="row">MODT</th><td data-out="modt"></td></tr>
+            <tr><th scope="row">GST</th><td data-out="gst"></td></tr>
+          </tbody>
+          <tfoot><tr><th scope="row">Total upfront cash</th><td data-out="upfront"></td></tr></tfoot>
+        </table></div>
+        <p class="callout"><strong>Savings target: <span data-out="target"></span>.</strong> That is the upfront cash plus your <span data-out="buffer"></span> buffer for legal verification, bank charges and documentation. It leaves out brokerage and major renovation.</p>
+      </section>
+
+      <section aria-labelledby="emi-title">
+        <h2 id="emi-title">Monthly EMI</h2>
+        <p id="emi-lead"></p>
+        <div class="scroll" role="region" aria-labelledby="emi-title" tabindex="0"><table class="tenures">
+          <thead><tr>
+            <th scope="col">Tenure</th><th scope="col">Monthly EMI</th><th scope="col">Total interest</th>
+            <th scope="col" class="hide-sm">Total repaid</th><th scope="col" class="hide-sm">Interest as % of loan</th>
+          </tr></thead>
+          <tbody id="tenures"></tbody>
+        </table></div>
+        <p class="note">Pick a tenure to use it in the final numbers and the yearly schedule.<span class="hide-sm"> In each bar, the light part is interest and the dark part is the loan itself.</span></p>
+        <details class="schedule" id="schedule">
+          <summary id="schedule-title">Year-by-year schedule</summary>
+          <div class="scroll" role="region" aria-labelledby="schedule-title" tabindex="0"><table>
+            <thead><tr><th scope="col">Year</th><th scope="col">Principal paid</th><th scope="col">Interest paid</th><th scope="col">Balance at year end</th></tr></thead>
+            <tbody id="schedule-body"></tbody>
+          </table></div>
+        </details>
+      </section>
+
+      <section aria-labelledby="extra-title">
+        <h2 id="extra-title">Other costs to check</h2>
+        <p>These vary by lender, seller and house, so they belong in the buffer rather than the total.</p>
+        <ul class="checks">
+          <li><b>Property lawyer</b><span>Title verification and legal opinion, usually covering 30 years of title history.</span></li>
+          <li><b>Bank processing fee</b><span>Depends on the lender. Often up to 0.5% of the loan, sometimes waived.</span></li>
+          <li><b>Property valuation</b><span>Some lenders charge for the technical and legal report.</span></li>
+          <li><b>Brokerage</b><span>Commonly 1% of the price if you use an agent.</span></li>
+          <li><b>Property tax</b><span>Ask for the latest Greater Chennai Corporation receipt and check for dues.</span></li>
+          <li><b>Electricity and water</b><span>Check the connections transfer to you and the bills are paid.</span></li>
+          <li><b>Repairs and renovation</b><span>Depends on the condition of the house.</span></li>
+          <li><b>Home insurance</b><span>Optional cover, or required by some lenders.</span></li>
+        </ul>
+        <p class="callout" id="tds"></p>
+      </section>
+
+      <section class="final" aria-labelledby="final-title">
+        <h2 id="final-title">Final numbers</h2>
+        <div class="scroll"><table>
+          <tbody>
+            <tr><th scope="row">House value</th><td data-out="price-short"></td></tr>
+            <tr><th scope="row">Home loan</th><td data-out="loan-short"></td></tr>
+            <tr><th scope="row">Down payment</th><td data-out="down-short"></td></tr>
+            <tr><th scope="row">Registration and duties</th><td data-out="duties-short"></td></tr>
+            <tr><th scope="row">MODT</th><td data-out="modt"></td></tr>
+            <tr><th scope="row">GST</th><td data-out="gst-final"></td></tr>
+            <tr class="big"><th scope="row">Upfront cash</th><td data-out="upfront-short"></td></tr>
+            <tr><th scope="row">Savings target with buffer</th><td data-out="target-short"></td></tr>
+            <tr class="big"><th scope="row" data-out="final-emi-label"></th><td data-out="final-emi"></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <footer>
+        Estimates only. The default rates are Tamil Nadu charges for a sale deed within Chennai corporation limits. Confirm the guideline value, duties and loan terms with the sub-registrar office and your lender before you pay. Nothing you enter leaves this page.
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const TENURES = [5, 7, 10, 12, 15, 20];
+  const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+  const grouped = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+  const pct = v => `${+v.toFixed(3)}%`;
+  let tenure = 20;
+
+  // Rupee text fields accept digits with optional Indian grouping commas and up to two decimals.
+  function amount(input) {
+    const v = input.value.trim();
+    if (!/^(?:\d[\d,]*(?:\.\d{0,2})?|\.\d{1,2})$/.test(v)) return NaN;
+    const n = Number(v.replaceAll(',', ''));
+    return Number.isSafeInteger(Math.round(n * 100)) ? n : NaN;
+  }
+
+  function formatAmount(event) {
+    const input = event.target;
+    if (!Number.isFinite(amount(input))) return;
+    const [whole, fraction] = input.value.replaceAll(',', '').split('.');
+    const formatted = grouped.format(Number(whole)) + (fraction === undefined ? '' : '.' + fraction);
+    if (formatted === input.value) return;
+    // Keep the caret beside the same digits when grouping changes mid-edit.
+    const tail = input.value.slice(input.selectionStart).replaceAll(',', '').length;
+    input.value = formatted;
+    let pos = formatted.length, remaining = tail;
+    while (pos > 0 && remaining > 0) if (formatted[--pos] !== ',') remaining--;
+    if (pos > 0 && formatted[pos - 1] === ',' && event.inputType === 'deleteContentBackward') pos--;
+    input.setSelectionRange(pos, pos);
+  }
+
+  // ₹1 crore, ₹34.46 lakh, ₹45,500
+  function short(v) {
+    const trim = n => n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    if (v >= 1e7) return `₹${trim(v / 1e7)} crore`;
+    if (v >= 1e5) return `₹${trim(v / 1e5)} lakh`;
+    return rupees.format(v);
+  }
+
+  function emiFor(loan, monthlyRate, months) {
+    return monthlyRate ? loan * monthlyRate / -Math.expm1(-months * Math.log1p(monthlyRate)) : loan / months;
+  }
+
+  // RBI loan-to-value limits for housing loans, by loan size.
+  function ltvCap(loan) {
+    if (loan <= 30e5) return [90, 'up to ₹30 lakh'];
+    if (loan <= 75e5) return [80, 'above ₹30 lakh and up to ₹75 lakh'];
+    return [75, 'above ₹75 lakh'];
+  }
+
+  function percent(input, max) {
+    const v = input.valueAsNumber;
+    return input.value !== '' && Number.isFinite(v) && v >= 0 && v <= max ? v : NaN;
+  }
+
+  const optionalAmount = input => (input.value.trim() === '' ? null : amount(input));
+
+  function readInputs() {
+    const f = {
+      price: amount($('price')), downPct: percent($('down'), 100), rate: percent($('rate'), 30),
+      gstRate: Number($('status').value), guideline: optionalAmount($('guideline')), buffer: optionalAmount($('buffer')) ?? 0,
+      rStamp: percent($('r-stamp'), 20), rTransfer: percent($('r-transfer'), 20), rReg: percent($('r-reg'), 20),
+      mStamp: percent($('m-stamp'), 10), mStampCap: optionalAmount($('m-stamp-cap')),
+      mReg: percent($('m-reg'), 10), mRegCap: optionalAmount($('m-reg-cap')),
+    };
+    const checks = [
+      ['price', f.price > 0, 'Enter the purchase price in rupees, for example 1,00,00,000.'],
+      ['down', Number.isFinite(f.downPct), 'Enter a down payment from 0% to 100%.'],
+      ['rate', Number.isFinite(f.rate), 'Enter an interest rate from 0% to 30% a year.'],
+      ['guideline', f.guideline === null || f.guideline >= 0, 'Enter the guideline value in rupees, or leave it blank.'],
+      ['buffer', f.buffer >= 0, 'Enter the buffer in rupees, or 0.'],
+      ['r-stamp', Number.isFinite(f.rStamp), 'Enter a stamp duty rate from 0% to 20%.'],
+      ['r-transfer', Number.isFinite(f.rTransfer), 'Enter a transfer duty rate from 0% to 20%.'],
+      ['r-reg', Number.isFinite(f.rReg), 'Enter a registration fee rate from 0% to 20%.'],
+      ['m-stamp', Number.isFinite(f.mStamp), 'Enter an MODT stamp duty rate from 0% to 10%.'],
+      ['m-stamp-cap', f.mStampCap === null || f.mStampCap >= 0, 'Enter the MODT stamp duty cap in rupees, or leave it blank.'],
+      ['m-reg', Number.isFinite(f.mReg), 'Enter an MODT registration rate from 0% to 10%.'],
+      ['m-reg-cap', f.mRegCap === null || f.mRegCap >= 0, 'Enter the MODT registration cap in rupees, or leave it blank.'],
+    ];
+    for (const [id, ok] of checks) $(id).setAttribute('aria-invalid', String(!ok));
+    const bad = checks.find(([, ok]) => !ok);
+    // Open the rates panel when the bad field is inside it, so the message points at something visible.
+    if (bad) $(bad[0]).closest('details')?.setAttribute('open', '');
+    return { f, message: bad ? bad[2] : '' };
+  }
+
+  function compute(f) {
+    const down = Math.round(f.price * f.downPct / 100);
+    const loan = f.price - down;
+    const basis = Math.max(f.price, f.guideline ?? 0);
+    const cap = (v, c) => (c === null ? v : Math.min(v, c));
+    const stamp = Math.round(basis * f.rStamp / 100);
+    const transfer = Math.round(basis * f.rTransfer / 100);
+    const reg = Math.round(basis * f.rReg / 100);
+    const modtStamp = Math.round(cap(loan * f.mStamp / 100, f.mStampCap));
+    const modtReg = Math.round(cap(loan * f.mReg / 100, f.mRegCap));
+    const gst = Math.round(f.price * f.gstRate / 100);
+    const duties = stamp + transfer + reg, modt = modtStamp + modtReg;
+    const upfront = down + duties + modt + gst;
+    const r = f.rate / 1200;
+    const plans = TENURES.map(years => {
+      const n = years * 12, emi = loan > 0 ? emiFor(loan, r, n) : 0;
+      return { years, emi, interest: emi * n - loan, repaid: emi * n };
+    });
+    return { down, loan, basis, stamp, transfer, reg, modtStamp, modtReg, gst, duties, modt, upfront, target: upfront + f.buffer, plans, r };
+  }
+
+  function out(key, text) {
+    for (const el of document.querySelectorAll(`[data-out="${key}"]`)) el.textContent = text;
+  }
+
+  function renderTenures(c) {
+    const body = $('tenures');
+    body.replaceChildren();
+    for (const p of c.plans) {
+      const row = body.insertRow();
+      if (p.years === tenure) row.className = 'on';
+      const th = document.createElement('th');
+      th.scope = 'row';
+      th.innerHTML = `<label><input type="radio" name="tenure" value="${p.years}"${p.years === tenure ? ' checked' : ''}>${p.years} years</label>`;
+      row.append(th);
+      const share = c.loan > 0 ? p.interest / c.loan : 0;
+      const emi = row.insertCell(); emi.className = 'emi'; emi.textContent = rupees.format(p.emi);
+      row.insertCell().textContent = rupees.format(p.interest);
+      const repaid = row.insertCell(); repaid.className = 'hide-sm'; repaid.textContent = rupees.format(p.repaid);
+      const bar = row.insertCell(); bar.className = 'hide-sm';
+      // The bar splits everything repaid into interest (light) and principal (dark).
+      bar.innerHTML = `${Math.round(share * 100)}%<span class="split" style="--p:${(share / (1 + share) * 100).toFixed(1)}%" aria-hidden="true"></span>`;
+      row.addEventListener('click', e => { if (!e.target.closest('label')) row.querySelector('input').click(); });
+    }
+  }
+
+  function renderSchedule(c) {
+    const body = $('schedule-body');
+    body.replaceChildren();
+    $('schedule-title').textContent = `Year-by-year schedule for ${tenure} years`;
+    const { emi } = c.plans.find(p => p.years === tenure);
+    let balance = c.loan;
+    for (let y = 1; y <= tenure && c.loan > 0; y++) {
+      let principal = 0, interest = 0;
+      for (let m = 0; m < 12; m++) {
+        const charge = balance * c.r;
+        interest += charge;
+        principal += emi - charge;
+        balance -= emi - charge;
+      }
+      const row = body.insertRow();
+      const th = document.createElement('th');
+      th.scope = 'row'; th.textContent = `Year ${y}`; row.append(th);
+      for (const v of [principal, interest, Math.max(0, balance)]) row.insertCell().textContent = rupees.format(v);
+    }
+  }
+
+  function setStrip(parts) {
+    const total = Object.values(parts).reduce((a, b) => a + b, 0);
+    for (const [k, v] of Object.entries(parts)) {
+      const seg = document.querySelector(`#strip [data-k="${k}"]`);
+      seg.style.setProperty('--w', total ? (v / total * 1000).toFixed(2) : 0);
+      seg.dataset.w = v > 0 ? '1' : '0';
+      const li = document.querySelector(`#key [data-k="${k}"]`);
+      li.hidden = !(v > 0) && k !== 'down';
+      li.querySelector('b').textContent = rupees.format(v);
+    }
+  }
+
+  function render() {
+    const { f, message } = readInputs();
+    $('input-error').textContent = message;
+    $('price-words').textContent = f.price > 0 ? short(f.price) : '';
+    $('sheet').inert = Boolean(message);
+    if (message) return;
+
+    const c = compute(f);
+    const [maxLtv, band] = ltvCap(c.loan);
+    const loanPct = c.loan / f.price * 100;
+    const statusText = { 0: 'ready to move', 5: 'under construction', 1: 'affordable, under construction' }[f.gstRate];
+
+    $('lead').textContent = `${short(f.price)} house, ${statusText}. ${pct(f.downPct)} down, so a ${short(c.loan)} loan at ${pct(f.rate)} a year.`;
+    $('upfront').textContent = rupees.format(c.upfront);
+    setStrip({ down: c.down, stamp: c.stamp, transfer: c.transfer, reg: c.reg, modt: c.modt, gst: c.gst, buffer: f.buffer });
+
+    out('price', rupees.format(f.price));
+    out('down', rupees.format(c.down));
+    out('down-pct', pct(f.downPct));
+    out('loan', rupees.format(c.loan));
+    out('loan-pct', pct(loanPct));
+    const ltv = $('ltv');
+    ltv.className = 'callout';
+    if (c.loan === 0) {
+      ltv.textContent = 'No loan needed. You are paying the full price yourself.';
+    } else if (loanPct > maxLtv) {
+      ltv.className = 'callout warn';
+      ltv.innerHTML = `<strong>Banks can't lend this much.</strong> For loans ${band}, RBI rules cap the loan at ${maxLtv}% of the property value. Raise your down payment to at least ${100 - maxLtv}%, which is ${rupees.format(Math.ceil(f.price * (100 - maxLtv) / 100))}.`;
+    } else {
+      ltv.textContent = `A ${short(c.loan)} loan falls in the RBI band for loans ${band}, where banks can lend up to ${maxLtv}% of the property value. You are borrowing ${pct(loanPct)}, which is within the limit.`;
+    }
+
+    $('reg-basis').textContent = f.guideline !== null && f.guideline > f.price
+      ? `The guideline value of ${short(f.guideline)} is higher than the price, so the duties are charged on it instead of ${short(f.price)}.`
+      : `For a sale deed in Chennai these come to ${pct(f.rStamp + f.rTransfer + f.rReg)} of ${short(c.basis)}. If the guideline value is higher than the price, enter it and the duties will follow it.`;
+    out('r-stamp', pct(f.rStamp)); out('stamp', rupees.format(c.stamp));
+    out('r-transfer', pct(f.rTransfer)); out('transfer', rupees.format(c.transfer));
+    out('r-reg', pct(f.rReg)); out('reg', rupees.format(c.reg));
+    out('r-total', pct(f.rStamp + f.rTransfer + f.rReg)); out('duties', rupees.format(c.duties));
+
+    $('gst-note').textContent = {
+      0: 'No GST. A completed house sold after the completion certificate, or after it was first occupied, is outside GST.',
+      5: 'Under-construction homes attract 5% GST without input tax credit. The rate already allows for the land share, so it applies to the full agreement value.',
+      1: 'Affordable homes under construction attract 1% GST. In metros like Chennai that means a carpet area up to 60 square metres and a value up to ₹45 lakh.',
+    }[f.gstRate];
+    $('status-hint').textContent = f.gstRate === 1 && f.price > 45e5
+      ? 'Affordable housing needs a value of ₹45 lakh or less. Check this choice.'
+      : 'Decides whether GST applies.';
+    out('gst-rate', pct(f.gstRate)); out('gst', rupees.format(c.gst));
+    out('gst-final', c.gst ? rupees.format(c.gst) : 'Nil');
+
+    const rule = (rate, cap) => (cap === null ? pct(rate) : `${pct(rate)}, capped at ${rupees.format(cap)}`);
+    out('m-stamp-rule', rule(f.mStamp, f.mStampCap)); out('modt-stamp', rupees.format(c.modtStamp));
+    out('m-reg-rule', rule(f.mReg, f.mRegCap)); out('modt-reg', rupees.format(c.modtReg));
+    out('modt', rupees.format(c.modt));
+
+    out('upfront', rupees.format(c.upfront));
+    out('buffer', rupees.format(f.buffer));
+    out('target', `${rupees.format(c.target)} (${short(c.target)})`);
+
+    $('emi-lead').textContent = c.loan > 0
+      ? `For a ${short(c.loan)} loan at ${pct(f.rate)} a year. A longer tenure lowers the EMI, but you pay far more interest overall.`
+      : 'There is no loan, so there is no EMI.';
+    renderTenures(c);
+    renderSchedule(c);
+
+    $('tds').innerHTML = c.basis >= 50e5
+      ? `<strong>TDS of ${rupees.format(Math.round(c.basis / 100))}.</strong> When the price or guideline value is ₹50 lakh or more, you deduct 1% TDS from the seller's payment and deposit it with Form 26QB, assuming the seller is an Indian resident. It comes out of the seller's money, so it is not an extra cost to you.`
+      : '<strong>No TDS.</strong> The 1% TDS on property purchases applies only when the price or guideline value is ₹50 lakh or more.';
+
+    out('price-short', short(f.price));
+    out('loan-short', short(c.loan));
+    out('down-short', short(c.down));
+    out('duties-short', short(c.duties));
+    out('upfront-short', short(c.upfront));
+    out('target-short', short(c.target));
+    out('final-emi-label', `${tenure}-year EMI`);
+    out('final-emi', `${rupees.format(c.plans.find(p => p.years === tenure).emi)} a month`);
+  }
+
+  for (const id of ['price', 'guideline', 'buffer', 'm-stamp-cap', 'm-reg-cap']) $(id).addEventListener('input', formatAmount);
+  $('inputs').addEventListener('input', render);
+  $('inputs').addEventListener('submit', e => e.preventDefault());
+  $('tenures').addEventListener('change', e => {
+    tenure = Number(e.target.value);
+    render();
+    document.querySelector(`#tenures input[value="${tenure}"]`).focus();
+  });
+  render();
+</script>
+</body>
+</html>
